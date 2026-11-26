@@ -1,0 +1,33 @@
+Chang 3.1 verwendet lokal gebündelte Open-Source-Komponenten:
+Tesseract.js 7.0.0 und tesseract.js-core (Apache-2.0)
+https://github.com/naptha/tesseract.js
+Sprachdaten @tesseract.js-data/deu, eng, ita 1.0.0 (Tesseract-Sprachmodelle)
+https://github.com/naptha/tessdata
+PDF.js / pdfjs-dist 5.4.624 (Apache-2.0)
+https://github.com/mozilla/pdf.js
+Mozilla Readability 0.6.0 (Apache-2.0)
+https://github.com/mozilla/readability
+Lizenztexte liegen bei den jeweiligen Vendor-Dateien bzw. im Erweiterungsordner.
+Paketversionen und Integritätswerte: entwickler/package-lock.json.
+Alle Abhängigkeiten sind gebündelt. Kein npm/Node auf dem Webspace erforderlich.
+
+PDF-Lib 1.17.1 (MIT), Browser-PDF-Erstellung
+https://github.com/Hopding/pdf-lib
+Lizenz: public/vendor/pdf-lib/LICENSE.md
+
+fake-indexeddb 6.2.5 ist nur eine Entwicklungs-/Testabhängigkeit, nicht im Webordner gebündelt.
+
+Obsidian-Schnittstelle: API des installierten Obsidian-Hosts.
+https://github.com/obsidianmd/obsidian-api
+Obsidian selbst ist nicht im Paket enthalten. Test-/Buildabhängigkeiten
+(esbuild, YAML, Obsidian-Typdefinitionen) sind nur im Entwicklungs-Lockfile
+verzeichnet; sie werden nicht auf dem Webspace installiert.
+
+Chang 3.2 Logo: Glyphenumrisse aus Noto Sans Thai Regular (SIL Open Font License); siehe NOTO_LICENSE.txt.
+
+Google G: offizielles Branding-Asset https://developers.google.com/static/identity/images/g-logo.png, Verwendung nur für Google-Anmeldung gemäß https://developers.google.com/identity/branding-guidelines. Google-Marken bleiben Eigentum von Google.
+
+Urbanist (Schrift, public/assets/fonts): SIL Open Font License 1.1, The Urbanist Project Authors. Lizenztext: public/assets/fonts/URBANIST-OFL.txt
+Lucide Icons v0.460.0 (public/assets/icons.css): ISC License, Lucide Contributors / Feather (MIT). Lizenztext: public/assets/LUCIDE-LICENSE.txt
+Inter (Schrift, public/assets/fonts): SIL Open Font License 1.1, The Inter Project Authors. Lizenztext: public/assets/fonts/INTER-OFL.txt
+Encode Sans (Schrift, public/assets/fonts): SIL Open Font License 1.1, The Encode Project Authors. Lizenztext: public/assets/fonts/ENCODE-SANS-OFL.txt

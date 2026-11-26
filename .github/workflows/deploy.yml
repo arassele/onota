@@ -1,0 +1,96 @@
+name: FTP Deployment
+
+# Uploads app/ and public/ to your web space over FTPS on every push to main.
+# storage/ and config.php on the server stay untouched (config.php is never part of this repository).
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   FTP_SERVER      e.g. ftp.example.com
+#   FTP_USERNAME    FTP user
+#   FTP_PASSWORD    FTP password
+#   FTP_SERVER_DIR  Chang-Ordner auf dem Server, mit / am Ende, e.g. /chang/
+#                   (the folder where app/, public/ and config.php live)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ftp-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check secrets
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          missing=0
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD FTP_SERVER_DIR; do
+            if [ -z "${!name}" ]; then echo "::error::Secret $name is missing."; missing=1; fi
+          done
+          case "$FTP_SERVER_DIR" in */) ;; *) echo "::error::FTP_SERVER_DIR must end with /."; missing=1;; esac
+          exit $missing
+
+      - name: PHP syntax check
+        run: |
+          find app public -name '*.php' -not -path 'public/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Refuse private files
+        run: |
+          if find app public \( -name 'config.php' -o -name 'install.php' -o -name '*.sqlite*' -o -name '*.sql' -o -name '.env*' \) | grep .; then
+            echo "::error::Private files or install.php found in app/ or public/ - deployment aborted."; exit 1
+          fi
+
+      - name: Prepare upload folder
+        run: |
+          # Set file times to the last commit so only changed files are uploaded.
+          git ls-files -z app public config.php | while IFS= read -r -d '' f; do
+            touch -d "@$(git log -1 --format=%ct -- "$f")" "$f"
+          done
+          mkdir deploy
+          cp -a app public deploy/
+          if [ -f config.php ]; then php -l config.php > /dev/null && cp -p config.php deploy/config.php; fi
+
+      - name: Install lftp
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+
+      - name: Upload via FTPS (lftp)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_SERVER_DIR: ${{ secrets.FTP_SERVER_DIR }}
+        run: |
+          cat > lftp.script <<'SCRIPT'
+          set ftp:ssl-force true
+          set ftp:ssl-protect-data true
+          set ftp:passive-mode true
+          set ssl:verify-certificate true
+          set net:timeout 30
+          set net:max-retries 3
+          set net:reconnect-interval-base 5
+          SCRIPT
+          {
+            echo "open -u \"$FTP_USERNAME\" --env-password \"$FTP_SERVER\""
+            echo "cd \"$FTP_SERVER_DIR\""
+            echo "mirror -R --only-newer --no-perms --parallel=4 --verbose deploy/app app"
+            echo "mirror -R --only-newer --no-perms --parallel=4 --verbose deploy/public public"
+            if [ -f deploy/config.php ]; then echo "put deploy/config.php -o config.php"; fi
+            echo "bye"
+          } >> lftp.script
+          lftp -f lftp.script

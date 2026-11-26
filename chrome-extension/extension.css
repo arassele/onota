@@ -1,0 +1,17 @@
+*{box-sizing:border-box}body{font:13px/1.5 Arial,sans-serif;color:#302b26;background:#f8f5ef;margin:0;padding:22px;width:365px}body.options{width:min(600px,95vw);margin:45px auto}header{display:flex;align-items:center;gap:10px;margin-bottom:20px}header img{width:38px;height:38px}h1{font:25px Georgia,serif;margin:0}h1 small{font:13px Arial,sans-serif;color:#72796f}h2{font:26px Georgia,serif}p{color:#71685e}label{display:block;margin:12px 0;font-size:11px;color:#71685e}input,select,textarea{display:block;width:100%;font:13px Arial,sans-serif;color:#302b26;border:1px solid #dce1d5;padding:10px;border-radius:6px;margin-top:5px;background:white}textarea{height:90px;resize:vertical}button{background:#244b40;color:white;border:0;border-radius:6px;padding:11px 15px;cursor:pointer;font-size:13px}button:disabled{opacity:.5}a{color:#244b40}#save{width:100%;margin-top:10px}.meta{font-size:11px}#status{white-space:pre-wrap;overflow-wrap:anywhere;min-height:20px}#source{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#71685e}.row{display:flex;gap:10px;align-items:center;justify-content:space-between}.secondary{background:#e6eadd;color:#244b40}
+
+.duplicate-option{display:flex;align-items:center;gap:8px;font-size:12px}.duplicate-option input{width:auto}
+
+/* Onota: monochromer Look */
+body{font:13px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:#171717;background:#fff}
+h1,h2{font-family:inherit;font-weight:600;letter-spacing:-.01em;color:#171717}
+h1 small{display:none}
+p,label,#source,.meta{color:#6b6b6b}
+input,select,textarea{border:1px solid #949494;border-radius:8px;color:#171717;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:2px solid #171717;outline-offset:1px}
+button{background:#171717;color:#fff;border-radius:8px;font-family:inherit;font-weight:500}
+button:hover{background:#333}
+.secondary{background:#f2f2f2;color:#171717}
+.secondary:hover{background:#e5e5e5}
+a{color:#171717}
+#quick{margin-top:28px;padding-top:20px;border-top:1px solid #ebebeb}

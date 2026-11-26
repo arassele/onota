@@ -1,0 +1,18 @@
+const {chromium,devices}=require('playwright');
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{const b=await chromium.launch();const errs=[];
+const ctx=await b.newContext({...devices['Pixel 7'],permissions:['clipboard-read','clipboard-write']});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8790/');await p.fill('#email','a@example.test');await p.fill('#password','Testpasswort-123!');await p.click('#login-form button.primary');await p.waitForSelector('.note-card');
+ok((await p.textContent('#share-open')).trim()==='Share','Tools button renamed to "Share"');
+const tops=await p.evaluate(()=>['#dash-open','#due-filter','#books .nb-row:last-child .nav-item','#new-book','.nav-item.trash'].map(s=>Math.round(document.querySelector(s).getBoundingClientRect().left)));console.log('lefts dash,due,lastbook,+,trash:',tops.join(' '));
+ok(tops[3]>tops[2]&&tops[4]>tops[3],'+ sits after the notebooks and before trash');
+await p.tap('.note-card');await p.waitForSelector('.oe-root');await p.waitForTimeout(500);
+await p.tap('.editor-top .more-actions>summary');await p.tap('#share-note');await p.waitForSelector('#feature-dialog[open]');
+console.log(await p.$$eval('#feature-body button',e=>e.map(x=>x.textContent.trim()).join(' | ')));
+await p.screenshot({path:'share-dlg.png'});
+await p.tap('text=Copy as text');await p.waitForTimeout(300);ok((await p.evaluate(()=>navigator.clipboard.readText())).length>5,'copy works');
+await p.fill('.share-send input','b@example.test');await p.tap('.share-send .primary');await p.waitForTimeout(800);
+ok(await p.isVisible('#toast'),'send copy → toast: '+await p.textContent('#toast'));
+await p.fill('.share-send input','nobody@example.test');await p.tap('.share-send .primary');await p.waitForTimeout(600);ok(/another existing/.test(await p.textContent('#toast')),'unknown recipient rejected');
+await p.fill('.share-send input','a@example.test');await p.tap('.share-send .primary');await p.waitForTimeout(600);ok(/another existing/.test(await p.textContent('#toast')),'cannot send to yourself');
+console.log(errs.length?errs:'no JS errors');await b.close()})();

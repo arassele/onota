@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Onota Webclipper",
+  "version": "3.5.3",
+  "description": "Saves articles, selected text, links, images, screenshots and screen areas to Onota.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage",
+    "contextMenus"
+  ],
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Save to Onota"
+  },
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  "options_page": "options.html",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": {
+        "default": "Alt+Shift+S"
+      },
+      "description": "Open clipper"
+    },
+    "clip-region": {
+      "suggested_key": {
+        "default": "Alt+Shift+R"
+      },
+      "description": "Select area and save"
+    },
+    "clip-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Save page"
+    }
+  }
+}

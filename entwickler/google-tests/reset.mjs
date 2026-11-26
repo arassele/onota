@@ -1,0 +1,2 @@
+const base='http://127.0.0.1:4180';let r=await fetch(base+'/api.php?action=me');const cookie=r.headers.getSetCookie()[0].split(';')[0],csrf=(await r.json()).csrf;
+r=await fetch(base+'/api.php?action=redeem_link',{method:'POST',headers:{Cookie:cookie,'X-CSRF-Token':csrf,'Content-Type':'application/json'},body:JSON.stringify({token:'reset-fixture-token-1234567890',password:'Reset-test-password-456!'})});if(r.status!==200)throw Error(await r.text());console.log('PASS password recovery succeeds');

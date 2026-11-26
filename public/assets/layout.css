@@ -1,0 +1,116 @@
+/* Onota Layout: Spaltengriff, einklappbare Seitenleiste, obere Leiste, Menüs, kompakter Notizfuß, Thema.
+   Wird zuletzt geladen. Dunkle Regeln hängen an html[data-theme="dark"]. */
+:root[data-theme="dark"]{color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+.for-dark{display:none}
+:root[data-theme="dark"] .for-light{display:none}
+:root[data-theme="dark"] .for-dark{display:inline}
+
+/* Gruß entfällt */
+.page-heading .eyebrow,#greeting,.mh-greet{display:none!important}
+.mobile-head{justify-content:space-between}
+
+/* Segment-Schalter (System / Hell / Dunkel) */
+.seg{display:inline-flex;gap:2px;padding:3px;background:var(--card);border-radius:10px}
+.seg button{min-height:34px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--muted);font-weight:500;gap:6px}
+.seg button:hover{color:var(--ink)}
+.seg button.on,.seg button[aria-checked="true"]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgba(20,20,30,.16)}
+.appearance-section .seg{margin-top:4px}
+
+/* Obere Leiste (nur Desktop; auf dem Handy bleibt die bisherige Kopfzeile) */
+@media(min-width:801px){
+  .main .content-grid{grid-template-columns:var(--list-w,380px) minmax(0,1fr)!important;gap:0!important}
+  .topbar{display:flex!important;align-items:center;gap:10px;height:56px;padding:0 20px;border-bottom:1px solid var(--line);background:var(--paper)}
+  .topbar>span{display:none}
+  .topbar>div{margin-left:auto;display:flex;align-items:center;gap:10px;width:auto!important;justify-content:flex-end!important}
+  .topbar #logout,.topbar>div>button:not([id]){display:none!important}
+  .icon-btn{width:36px;height:36px;min-height:36px!important;padding:0!important;border:0!important;background:transparent!important;color:var(--muted);border-radius:8px;display:inline-grid;place-items:center}
+  .icon-btn:hover{background:var(--card)!important;color:var(--ink)}
+  .icon-btn[data-icon]::before{width:20px;height:20px;vertical-align:0}
+  .crumb{display:flex;align-items:center;gap:8px;min-width:0;font-size:.875rem;color:var(--muted);white-space:nowrap}
+  .crumb strong{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;max-width:46vw}
+  .crumb #crumb-a,.crumb .crumb-sep{display:none}
+  .crumb.has-a #crumb-a,.crumb.has-a .crumb-sep{display:inline}
+  .crumb-sep{opacity:.5}
+  .top-status{font-size:.8125rem;color:var(--muted);font-weight:500}
+  .top-status:empty{display:none}
+  .top-status[data-state="pending"]::before,.top-status[data-state="error"]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:var(--muted);vertical-align:1px}
+  .top-status[data-state="error"]{color:var(--danger)}.top-status[data-state="error"]::before{background:var(--danger)}
+  .top-new{display:inline-flex;align-items:center;gap:6px;min-height:36px!important;padding:0 14px!important;border:1px solid var(--line)!important;border-radius:8px!important;background:var(--paper)!important;font-weight:600;font-size:.8125rem}
+  .top-new:hover{background:var(--card)!important}
+  .top-new [data-icon]::before{width:16px;height:16px;vertical-align:-.15em}
+  .note-status #save-status{display:none}
+  .user-menu{position:relative}
+  .user-btn{display:inline-flex;align-items:center;gap:4px;min-height:36px!important;padding:2px 6px 2px 2px!important;border:0!important;background:transparent!important;border-radius:20px;color:var(--muted)}
+  .user-btn:hover{background:var(--card)!important}
+  .user-btn .avatar{width:30px;height:30px;font-size:.8125rem}
+  .user-btn [data-icon]::before{width:14px;height:14px;vertical-align:0}
+  .menu{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:230px;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(20,20,30,.2)}
+  .menu[hidden]{display:none}
+  .menu .who{padding:8px 10px 6px;font-size:.875rem}
+  .menu button[role="menuitem"]{display:flex;width:100%;justify-content:flex-start;gap:10px;min-height:38px;padding:0 10px;border:0;border-radius:8px;background:transparent;font-weight:500;color:var(--ink)}
+  .menu button[role="menuitem"]:hover{background:var(--card)}
+  .menu .menu-label{padding:8px 10px 4px;font-size:.6875rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .menu .seg{margin:0 6px 4px;display:flex}.menu .seg button{flex:1;padding:0}
+  .menu hr{border:0;border-top:1px solid var(--line);margin:6px 4px}
+  /* Seitenleiste einklappen */
+  .workspace.side-off .sidebar{display:none}
+  /* Griff zwischen Liste und Editor */
+  .note-column{position:relative}
+  .col-resizer{position:absolute;top:0;right:-4px;bottom:0;width:9px;cursor:col-resize;z-index:20;touch-action:none}
+  .col-resizer::after{content:"";position:absolute;left:4px;top:0;bottom:0;width:1px;background:transparent;transition:background .15s,width .15s}
+  .col-resizer:hover::after,.col-resizer:focus-visible::after,.resizing .col-resizer::after{background:var(--accent,#3f3f46);width:3px;left:3px;border-radius:2px}
+  .col-resizer:focus-visible{outline:0}
+  .resizing,.resizing *{cursor:col-resize!important;user-select:none!important}
+}
+@media(max-width:800px){.col-resizer,.icon-btn,.crumb,.top-status,.top-new,.user-menu{display:none!important}}
+
+/* Obere Aktionen im Editor: Favorit, Anhang, More */
+.editor-top>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.editor-top .more-actions{position:relative;margin:0}
+.editor-top .more-actions>summary{list-style:none;min-height:36px;padding:0 12px;display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.editor-top .more-actions>summary::-webkit-details-marker{display:none}
+.editor-top .more-actions .advanced-actions{position:absolute;right:0;top:calc(100% + 6px);z-index:50;display:flex;flex-direction:column;gap:2px;min-width:230px;margin:0;padding:6px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(20,20,30,.2)}
+.editor-top .more-actions .advanced-actions .button,.editor-top .more-actions .advanced-actions button{display:flex;width:100%;justify-content:flex-start;gap:10px;min-height:38px;padding:0 10px;border:0;border-radius:8px;background:transparent;box-shadow:none;font-weight:500;color:var(--ink)}
+.editor-top .more-actions .advanced-actions .button:hover,.editor-top .more-actions .advanced-actions button:hover{background:var(--card)}
+.editor-top .more-actions .more-sep{border:0;border-top:1px solid var(--line);margin:4px 2px;width:auto}
+.editor-top .more-actions #trash-note{color:var(--danger)}
+
+/* Kompakter Notizfuß: Schlagwörter links, Erinnerung rechts */
+.note-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:18px 0 8px;padding-top:14px;border-top:1px solid var(--line);position:relative}
+.note-foot .tags-label{flex:1 1 220px;display:flex;align-items:center;gap:8px;margin:0;font-size:0;color:var(--muted)}
+.note-foot .tags-label[data-icon]::before{width:16px;height:16px;vertical-align:0}
+.note-foot .tags-label input{flex:1;margin:0;min-height:36px;padding:0 10px;border:1px solid transparent;border-radius:8px;background:transparent;font-size:.8125rem;text-transform:none;letter-spacing:0;color:var(--ink)}
+.note-foot .tags-label input:hover{background:var(--card)}
+.note-foot .tags-label input:focus{background:var(--paper);border-color:var(--field-line)}
+.note-foot .note-extras{position:relative;margin:0;border:0;padding:0;order:2}
+.note-foot .note-extras>summary{list-style:none;display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--muted);font-size:.8125rem;font-weight:500;cursor:pointer}
+.note-foot .note-extras>summary::-webkit-details-marker{display:none}
+.note-foot .note-extras>summary:hover{background:var(--card);color:var(--ink)}
+.note-foot .note-extras.has-due>summary{color:var(--ink);background:var(--accent-soft,var(--card));border-color:transparent}
+.note-foot .note-extras .extras-body{position:absolute;right:0;bottom:calc(100% + 8px);z-index:50;width:min(340px,86vw);padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(20,20,30,.2);display:flex;flex-direction:column;gap:10px}
+.note-foot .note-extras .extras-body h3{margin:6px 0 0;font-size:.8125rem}
+.note-foot .source-link{order:3;font-size:.8125rem;margin:0}
+.editor-footer{margin:0;padding:0;border:0}
+.editor-footer .editor-actions{margin:0}
+.hint{display:none}
+@media(max-width:800px){
+  .note-foot .note-extras .extras-body{position:fixed;left:16px;right:16px;bottom:16px;width:auto}
+  .editor-top .more-actions .advanced-actions{position:fixed;left:16px;right:16px;top:auto;bottom:16px;max-height:60vh;overflow:auto}
+}
+
+/* Suchfeld: Eingabe ohne eigenen Kasten (auch im dunklen Thema) */
+.search input,.search input:focus{background:transparent!important;box-shadow:none!important}
+
+/* Anhänge: kompakte, einklappbare Zeile */
+.top-attachments[hidden]{display:none!important}
+.top-attachments{padding:0!important;background:transparent!important;border:0!important}
+.attach-det>summary{display:inline-flex;align-items:center;gap:7px;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--muted);font-size:.8125rem;font-weight:500;cursor:pointer;list-style:none}
+.attach-det>summary::-webkit-details-marker{display:none}
+.attach-det>summary:hover{background:var(--card);color:var(--ink)}
+.attach-det[open]>summary{margin-bottom:10px}
+.attach-det .attachment-heading{display:none}
+.attach-det>#attachments,.attach-det .attachments{margin:0}
+
+/* Mobil: die Kopfzeile mit Avatar und Logo entfällt (Einstellungen sind in der unteren Leiste) */
+@media(max-width:800px){.mobile-head{display:none!important}}

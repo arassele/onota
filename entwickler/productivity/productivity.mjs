@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+const base='http://127.0.0.1:4182';let count=0;function ok(v,m){assert(v,m);console.log('PASS '+m);count++;}
+class Client{cookie='';csrf='';async req(action,data){const r=await fetch(base+'/api.php?action='+action,{method:data?'POST':'GET',headers:{Cookie:this.cookie,'X-CSRF-Token':this.csrf,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});const c=r.headers.getSetCookie();if(c.length)this.cookie=c.at(-1).split(';')[0];return {status:r.status,json:await r.json()};}async login(email,pw){this.csrf=(await this.req('me')).json.csrf;ok((await this.req('login',{email,password:pw})).status===200,'login '+email);}}
+const a=new Client(),b=new Client(),guest=new Client();await a.login('a@example.test','Test-password-123!');await b.login('b@example.test','Test-password-456!');
+ok((await guest.req('claude_status')).status===401,'anonymous Claude access rejected');
+ok((await a.req('claude_status')).json.configured===false,'Claude initially disabled');
+const id=(await a.req('create',{title:'Recherche',content:'# Reise\n\n**Meran**',tags:'Reise, Arbeit'})).json.id;
+const n=(await a.req('get&id='+id)).json.note;
+ok((await a.req('claude_config')).status===405,'configuration requires POST');
+ok((await a.req('claude_models')).status===405,'model retrieval requires POST and CSRF');
+ok((await a.req('claude_run',{id,version:1,task:'summary'})).status===400,'consent required');
+ok([403,404].includes((await b.req('claude_run',{id,version:1,task:'summary',consent:true})).status),'foreign note denied');
+ok((await a.req('claude_config',{key:'fixture-claude-key-123456789',password:'wrong'})).status===403,'password required for key save');
+let r=await a.req('claude_config',{key:'fixture-claude-key-123456789',password:'Test-password-123!'});ok(r.status===200&&r.json.models.length===1,'key verified and model list loaded');
+ok(!JSON.stringify(r.json).includes('fixture-claude-key'),'key absent from response');
+ok((await a.req('claude_run',{id,version:1,task:'summary',consent:true})).status===400,'no model selected prevents requests');
+ok((await a.req('claude_config',{model:'invented',password:'Test-password-123!'})).status===400,'unknown model rejected');
+ok((await a.req('claude_config',{model:'claude-fixture',password:'Test-password-123!'})).status===200,'model selection persisted');
+ok((await a.req('claude_models',{})).json.models[0].id==='claude-fixture','models refresh works');
+ok((await a.req('claude_status')).json.model==='claude-fixture','selected model returned');
+ok((await b.req('claude_status')).json.configured===false,'keys isolated per user');
+r=await a.req('claude_run',{id,version:1,task:'summary',consent:true});ok(r.status===200&&r.json.text==='Test-Zusammenfassung','summary through mock Messages API');
+ok((await a.req('get&id='+id)).json.note.content===n.content,'AI does not modify note automatically');
+ok((await a.req('claude_run',{id,version:99,task:'summary',consent:true})).status===409,'stale note version rejected');
+ok((await a.req('claude_run',{id,version:1,task:'hack',consent:true})).status===400,'unknown task rejected');
+for(const task of ['tasks','tags'])ok((await a.req('claude_run',{id,version:1,task,consent:true})).status===200,task+' supported');
+const c=await a.req('list&tag=Reise');ok(c.json.notes.some(x=>x.id===id),'exact tag filter');ok(!(await a.req('list&tag=Reis')).json.notes.some(x=>x.id===id),'tag substring excluded');ok(!(await b.req('list&tag=Reise')).json.notes.some(x=>x.id===id),'search respects access');
+ok((await a.req('list&source=manual')).json.notes.some(x=>x.id===id),'source filter');ok(!(await a.req('list&source=email')).json.notes.some(x=>x.id===id),'source mismatch excluded');ok((await a.req('list&from=2026-02-31')).status===400,'invalid date rejected');ok((await a.req('list&from=2030-01-01&until=2020-01-01')).status===400,'inverted dates rejected');ok((await a.req('list&attachment=invalid')).status===400,'invalid attachment filter rejected');
+const fd=new FormData();fd.append('note_id',id);fd.append('file',new Blob([Buffer.from('RIFF2400WAVEfmt '+String.fromCharCode(16,0,0,0,1,0,1,0,64,31,0,0,64,31,0,0,1,0,8,0)+'data'+String.fromCharCode(4,0,0,0,128,128,128,128),'binary')],{type:'audio/wav'}),'Test.wav');
+const up=await fetch(base+'/api.php?action=upload',{method:'POST',headers:{Cookie:a.cookie,'X-CSRF-Token':a.csrf},body:fd});ok(up.status===200,'audio upload accepted');
+ok((await a.req('list&attachment=audio')).json.notes.some(x=>x.id===id),'audio attachment filter');
+const f=(await a.req('get&id='+id)).json.note.attachments[0];ok([403,404].includes((await b.req('download&id='+f.id)).status),'foreign audio download rejected');
+ok((await a.req('list&attachment=any')).json.notes.some(x=>x.id===id),'any attachment filter');ok(!(await a.req('list&attachment=pdf')).json.notes.some(x=>x.id===id),'PDF filter excludes audio');
+for(let i=0;i<7;i++)await a.req('claude_run',{id,version:1,task:'summary',consent:true});ok((await a.req('claude_run',{id,version:1,task:'summary',consent:true})).status===429,'AI hourly rate limit');
+ok((await a.req('claude_config',{remove:true,password:'Test-password-123!'})).status===200,'key removable');ok((await a.req('claude_status')).json.configured===false,'removal disables Claude');
+console.log(count+' checks passed');

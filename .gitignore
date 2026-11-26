@@ -1,0 +1,31 @@
+# Onota - private runtime configuration and user data
+config.php
+**/config.php
+.env
+.env.*
+**/.env
+**/.env.*
+storage/
+**/storage/
+*.sql
+*.sqlite
+*.sqlite3
+*.log
+*.bak
+*.backup
+*.pem
+*.key
+id_rsa*
+node_modules/
+vendor-bin/
+.DS_Store
+Thumbs.db
+# Lokale Testschlüssel
+entwickler/obsidian-tests/fixture-token.json
+# Impeccable: lokaler Laufzeitzustand (Live-Server mit Token)
+.impeccable/live/
+# Local tooling
+.claude/
+.impeccable/
+skills-lock.json
+_release/

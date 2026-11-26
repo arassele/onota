@@ -1,0 +1,115 @@
+CHANG 3.5 · ช้าง
+Stand: 13. November 2026
+
+NEU: CLAUDE, SUCHFILTER, EDITOR, DRAG & DROP UND SPRACHNOTIZEN
+Update: app und public vollständig hochladen.
+Bestehende config.php und storage NICHT überschreiben. Vorher sichern.
+Danach Strg+F5. Keine zusätzliche Datenbankmigration für 3.5 erforderlich.
+CLAUDE_EINRICHTEN.md enthält Einrichtung, Funktionsumfang und Grenzen.
+Claude: Einstellungen → Claude → Schlüssel speichern → Modell wählen → speichern.
+Jeder Benutzer verwendet seinen eigenen Anthropic-API-Schlüssel.
+
+BISHERIGE UPDATE-HINWEISE
+
+CHANG 3.4 · ช้าง
+Update für bestehende Version 1.0, 1.1, 2.0, 3.0, 3.1 oder 3.2
+Stand: 12. November 2026
+
+NEU: FAVORITEN UND ANHÄNGE
+Favoriten sofort mit dem Stern speichern; Filter in der Seitenleiste.
+Anhänge einschließlich Upload und Vorschau stehen oben unter dem Titel.
+Wie bisher app und public vollständig übertragen und Strg+F5 drücken.
+Keine neue Datenbankstruktur für dieses Update.
+
+WEITERHIN: GOOGLE-ANMELDUNG
+Nach dem Upload GOOGLE_LOGIN_EINRICHTEN.md lesen. Google-OAuth-Client und
+Ergänzung in config.php erforderlich. Bestehenden Inhalt nicht ersetzen.
+Neue Tabelle google_accounts wird automatisch angelegt. Google-Login ist
+ohne Konfiguration deaktiviert, der Passwortlogin bleibt verfügbar.
+
+WEITERHIN: WARMES DESIGN
+Elfenbein, Tannengrün und Messingakzente; ช้าง-Logo mit Slogan.
+Desktop: Notizbücher, Notizliste und Editor als drei Spalten.
+Handy: volle Breite für Liste oder Editor; Zur Notizliste führt zurück.
+Werkzeuge & Ansichten öffnet Import, Offline-Notizen, Freigaben usw.
+Erinnerung & Checkliste ist in der Notiz aufklappbar.
+Obsidian-Plugin bleibt unverändert (Version 1.0.0).
+Das Designupdate von 3.1 auf 3.2 braucht keine Datenbankänderung.
+
+WEITERHIN: OBSIDIAN-SYNCHRONISIERUNG
+Nach dem Serverupdate OBSIDIAN_EINRICHTEN.md lesen.
+Der Ordner obsidian-plugin/chang-sync gehört in deinen Obsidian-Vault,
+nicht auf den Webspace. Eigener Obsidian-Schlüssel über Chang-Einstellungen.
+
+INSTALLATION
+1. Den gesamten bestehenden Chang-Ordner und die MySQL/MariaDB-Datenbank
+   sichern. Für einen Rückweg werden Dateien UND Datenbank benötigt.
+2. ZIP entpacken. Nur die Ordner app und public in deinen vorhandenen
+   Chang-Ordner hochladen und gleichnamige Dateien ersetzen.
+   Beispiel: chang/app/advanced.php und chang/public/assets/advanced.js.
+   public/vendor vollständig übertragen, einschließlich pdf-lib und OCR.
+   Nicht einen zweiten public-Ordner innerhalb von public anlegen.
+3. Die vorhandene config.php und der gesamte storage-Ordner bleiben bestehen.
+   Diese Dateien sind im ZIP bewusst nicht enthalten. install.php NICHT
+   erneut ausführen. Kein neuer Installationsschlüssel erforderlich.
+4. Chang unter seiner bisherigen HTTPS-Adresse öffnen. Browser mit Strg+F5
+   neu laden. Alle geöffneten Chang-Tabs/PWA-Fenster schließen und wieder
+   öffnen, damit der neue Service Worker übernommen wird.
+5. Die zusätzlichen Tabellen werden automatisch angelegt. Der bestehende
+   Datenbankbenutzer braucht CREATE-Rechte. Vorhandene Notizen bleiben erhalten.
+   Das vorhandene Konto mit der kleinsten Benutzer-ID wird Administrator;
+   normalerweise dein zuerst eingerichtetes Konto. Alle anderen bleiben Nutzer.
+6. Prüfe, ob config.php > base_url exakt die Adresse des öffentlichen
+   App-Ordners enthält. Bei einer Subdomain, die auf chang/public zeigt,
+   z. B. https://chang.deine-domain.it. Bei einem Unterordner muss dessen
+   vollständiger öffentlicher Pfad enthalten sein. Kein Schrägstrich am Ende.
+   Diese Angabe ist insbesondere für Einladungslinks wichtig.
+7. public/.user.ini enthält Upload 64 MB, POST 66 MB und Speicher 256 MB
+   (für Backup-Import). Normale Anhänge bleiben auf 10 MB begrenzt.
+   Eigene bestehende PHP-Anpassungen bei Bedarf übernehmen. Änderungen an
+   .user.ini können erst nach einigen Minuten wirksam werden.
+8. Der vorhandene Cronjob und seine Schlüssel bleiben gültig. IMAP-Postfach,
+   Absenderadressen und E-Mail-Betreffcodes müssen nicht geändert werden.
+9. Chrome-Clipper: chrome-extension auf deinem Computer ersetzen und unter
+   chrome://extensions bei Chang auf Neu laden klicken. Den Erweiterungsordner
+   auf dem Computer behalten. Bei einer Neuinstallation Serveradresse und
+   persönlichen Clipper-Schlüssel unter Verbinden eingeben.
+
+KURZER FUNKTIONSTEST NACH DEM UPDATE
+- Notiz öffnen; PDF-/Bildvorschau und Verknüpfung ausprobieren.
+- Eigenes Dokument scannen, zuschneiden und als PDF speichern.
+- Eine unwichtige eigene Notiz offline speichern; Offline-Seite öffnen,
+  Verbindung trennen, Text bearbeiten und lokal speichern. Wieder verbinden
+  und Jetzt synchronisieren. Danach die Onlinefassung kontrollieren.
+- Zwei unterschiedliche Fassungen testen: Offlinekopie bearbeiten und auch
+  die Serverfassung ändern. Synchronisieren muss einen Konflikt anzeigen.
+- Als Administrator Benutzer verwalten öffnen. Einladungslink erstellen
+  und der gewünschten Person persönlich geben. Gültigkeit sieben Tage;
+  Passwort-Zurücksetzen eine Stunde. Links sind einmalig und widerrufbar.
+- PWA neu installieren/aktualisieren, falls das Handy Chang noch nicht als
+  Teilen-Ziel anbietet. Alternativ immer Importieren verwenden.
+- Einen schon vorhandenen Link importieren: Hinweis auf Duplikat prüfen.
+
+WICHTIG ZUR BEDIENUNG
+Offlinekopien liegen unverschlüsselt auf dem jeweiligen Gerät. Keine
+Anhänge und keine fremden geteilten Notizen offline. Vor dem Abmelden
+ausstehende lokale Änderungen synchronisieren oder sichern und entfernen.
+Server-Sperren löschen keine schon heruntergeladenen Gerätekopien.
+
+Die neue E-Mail-Inhaltsprüfung erkennt konservativ identischen bereinigten
+Betreff, Text und dieselben Anhänge. Geänderte Weiterleitungs-Kopfzeilen im
+Text können zu einer neuen Notiz führen. Alte Notizen werden nicht gelöscht
+oder nachträglich zusammengeführt. Die bisherige UID-Prüfung bleibt erhalten.
+
+Duplikate bei Links berücksichtigen die Webadresse; Pfad, Query und Fragment
+bleiben erhalten. Eigene Kommentare oder Screenshots sind kein Teil dieses
+Vergleichs. Bei bewussten Varianten Erneut speichern erlauben aktivieren.
+
+Backups sichern auch Verknüpfungen zwischen deinen eigenen Notizen.
+Konten/Rollen, Freigaben und lokale Offline-Entwürfe sind kein Bestandteil
+des persönlichen Notizbackups. Offline-Sicherung separat herunterladen.
+Die Offline-JSON-Sicherung kann manuell gelesen werden; es gibt keinen
+automatischen Wiederimport dieses lokalen Sicherungsformats.
+
+DETAILS: START_HIER.md und TESTBERICHT.md.
+Dieses Paket wurde nicht auf deinem ALL-INKL-Webspace installiert.

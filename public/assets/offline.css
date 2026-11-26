@@ -1,0 +1,18 @@
+:root{font-family:system-ui,sans-serif;color:#302b26;background:#f8f5ef}body{max-width:1100px;margin:auto;padding:24px}h1{font-size:clamp(28px,5vw,44px);letter-spacing:-1px}a{color:#244b40}p{line-height:1.6;color:#52655e}main{display:grid;grid-template-columns:260px 1fr;gap:32px;margin-top:28px}label{display:block;margin:15px 0}input,textarea{display:block;box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbd3cc;background:#fbf8f2;border-radius:8px;font:inherit;margin-top:7px}button{padding:11px 16px;border:1px solid #bfcfc5;border-radius:8px;background:#fbf8f2;color:#244b40;cursor:pointer;font:inherit;margin:4px}button:disabled{opacity:.5;cursor:wait}nav button{display:block;width:100%;text-align:left}button.active,#save,#sync{background:#244b40;color:white}#status{min-height:24px}#conflict{padding:16px;background:#fff1d9;border-radius:12px}#owner{font-size:.8125rem}body[aria-busy=true] button{pointer-events:none} [hidden]{display:none!important}@media(max-width:650px){main{grid-template-columns:1fr}body{padding:16px}nav{max-height:200px;overflow:auto}}
+
+h1,h2{font-family:Georgia,serif;font-weight:400}button:focus-visible,a:focus-visible{outline:2px solid #244b40;outline-offset:3px}
+
+/* Onota Salvia: gleiche Farben und Schrift wie die App */
+@font-face{font-family:"Urbanist";font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/urbanist-latin-wght-normal.woff2) format("woff2-variations")}
+:root{font-family:"Urbanist",system-ui,sans-serif;color:#17322a;background:#f2f5f0}
+body{font-weight:500}
+h1,h2{font-family:"Urbanist",system-ui,sans-serif;font-weight:750;letter-spacing:-.02em;color:#17322a}
+a{color:#2f7d5b;font-weight:600}
+p{color:#5f6f66}
+input,textarea{background:#fff;border-color:#e1e8e2;border-radius:14px}
+input:focus,textarea:focus{outline:2px solid #2f7d5b;outline-offset:1px}
+button{border-radius:999px;border-color:#e1e8e2;background:#fff;color:#17322a;font-weight:600;min-height:44px}
+button.active,#save,#sync,form button{background:#17322a;border-color:#17322a;color:#fff}
+#conflict{background:#fdf5dc}
+button:focus-visible,a:focus-visible{outline-color:#2f7d5b}
+@media (prefers-color-scheme: dark){:root{color:#e6eee9;background:#0f1a16}h1,h2{color:#e6eee9}p{color:#a3b5ab}a{color:#7cc9a3}input,textarea{background:#16231e;border-color:#2a3d35;color:#e6eee9}button{background:#16231e;border-color:#2a3d35;color:#e6eee9}button.active,#save,#sync,form button{background:#7cc9a3;border-color:#7cc9a3;color:#0f1a16}#conflict{background:#2b2816}}

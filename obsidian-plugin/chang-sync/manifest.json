@@ -1,0 +1,1 @@
+{"id":"chang-sync","name":"Chang Sync","version":"1.0.0","minAppVersion":"1.5.0","description":"Bidirektionale Synchronisierung eines Chang-Notizbuchs mit einem Vault-Ordner, mit Versionsprüfung und Konfliktkopien.","author":"Chang","isDesktopOnly":false}

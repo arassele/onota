@@ -1,0 +1,17 @@
+const {chromium}=require('playwright');
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{const b=await chromium.launch();const errs=[];const p=await (await b.newContext({viewport:{width:1280,height:800}})).newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8790/');await p.fill('#email','a@example.test');await p.fill('#password','Testpasswort-123!');await p.click('#login-form button.primary');await p.waitForSelector('.note-card');
+ok(!(await p.isVisible('#rail-books')),'expanded sidebar: rail button hidden');
+await p.click('#side-toggle');await p.waitForTimeout(400);
+ok(await p.isVisible('#rail-books'),'rail: single notebook icon');
+ok(!(await p.isVisible('#books')),'rail: individual notebook icons hidden');
+const y=await p.evaluate(()=>['#new-note','#new-list','#dash-open','[data-filter=all]','[data-filter=favorite]','#due-filter','#rail-books','#new-book','.nav-item.trash'].map(s=>{const e=document.querySelector('.sidebar '+s)||document.querySelector(s);const r=e.getBoundingClientRect();return Math.round(r.top)+'/'+Math.round(r.x+r.width/2)}));console.log('top/centerX:',y.join(' '));
+const tops=y.map(v=>+v.split('/')[0]);ok(tops.every((t,i)=>i===0||t>tops[i-1]),'order top→bottom: new, list, dash, all, fav, reminders, notebooks, +, trash');
+ok(new Set(y.map(v=>v.split('/')[1])).size===1,'all icons share one center line');
+await p.click('#rail-books');await p.waitForSelector('.rail-menu');ok(await p.$$eval('.rail-menu button',e=>e.length)>=3,'click opens notebook choice');
+await p.screenshot({path:'rail2.png',clip:{x:0,y:0,width:420,height:800}});
+await p.click('.rail-menu button:nth-child(2)');await p.waitForTimeout(700);
+ok(!(await p.$('.rail-menu')),'menu closes after choosing');ok(await p.$eval('#rail-books',e=>e.classList.contains('active')),'rail icon shows an active notebook');
+ok(/Work|Allgemein|Reisen|Eingang|Testbuch/.test(await p.textContent('#view-title')),'list switched to that notebook: '+(await p.textContent('#view-title')).trim());
+console.log(errs.length?errs:'no JS errors');await b.close()})();

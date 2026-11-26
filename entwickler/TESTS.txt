@@ -1,0 +1,36 @@
+CHANG 3.0 – ENTWICKLUNGSTESTS
+Diese Dateien NICHT auf einen öffentlich erreichbaren Webspace hochladen.
+Niemals gegen eine produktive Datenbank oder echte Postfächer ausführen.
+
+HTTP-Tests (Node >=20): In einer separaten Kopie mit Wegwerfdatenbank die
+ursprüngliche install.php aus Chang 1.0 (liegt als entwickler/install-1.0.php
+bei; in der Testkopie nach public/install.php kopieren) und eine rein synthetische config.php
+verwenden. App und public aus 3.0 übernehmen. PHP-Testserver starten.
+1. node entwickler/baseline.mjs http://localhost:PORT TEST_INSTALL_KEY
+2. node entwickler/features.mjs http://localhost:PORT
+3. node entwickler/advanced.mjs http://localhost:PORT
+4. node entwickler/screenshot.mjs http://localhost:PORT
+Die Reihenfolge ist relevant; Tests erzeugen synthetische Konten, verändern
+Passwörter und Rollen. Frische Testdatenbank verwenden.
+Config: a@example.test als Mailbox-owner, Alias personal@example.test;
+max_upload_bytes 10485760; base_url auf den Testserver setzen.
+
+Offline-Unit-Tests:
+npm ci --prefix entwickler
+node entwickler/offline-unit.mjs
+Nur fake-indexeddb für lokale Tests; keine Browser-Automatisierung.
+
+Parser: php entwickler/parser-fixtures.php
+Simulierter IMAP-Import: php entwickler/mail-fixtures.php
+Für letzteren separate LEERE Wegwerfdatenbank und config.php verwenden,
+Mailbox-owner a@example.test und recipient_addresses personal@example.test.
+Ohne native IMAP-Erweiterung laufen lassen (die Fixtures definieren Mock-
+Funktionen). Kein Zugriff auf echte E-Mails.
+
+Passwort vergessen (3.6): Eigene frische Testkopie mit SQLite, Benutzer
+anna@example.test und ben@example.test (add_user), 'mail_from' in config.php.
+PHP-Testserver mit -d sendmail_path=<Skript, das stdin als storage/mail-*.eml
+speichert> starten, dann:
+node entwickler/password-reset.mjs <Testordner> http://127.0.0.1:PORT
+
+Testbericht und Grenzen: ../TESTBERICHT.md.

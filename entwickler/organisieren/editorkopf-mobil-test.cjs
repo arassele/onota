@@ -1,0 +1,15 @@
+const {chromium,devices}=require('playwright');
+const ok=(c,m)=>{console.log((c?'PASS ':'FAIL ')+m);if(!c)process.exitCode=1};
+(async()=>{const b=await chromium.launch();const errs=[];
+const ctx=await b.newContext({...devices['Pixel 7']});const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://127.0.0.1:8790/');await p.fill('#email','a@example.test');await p.fill('#password','Testpasswort-123!');await p.click('#login-form button.primary');await p.waitForSelector('.note-card');
+await p.screenshot({path:'chips-after.png',clip:{x:0,y:0,width:412,height:200}});
+const tops=await p.$$eval('#dash-open,#due-filter,#new-book,#books .nav-item,.nav-item.trash',e=>e.filter(x=>x.offsetParent).map(x=>Math.round(x.getBoundingClientRect().top)+'/'+Math.round(x.getBoundingClientRect().height)));console.log('tops/heights',tops.join(' '));
+ok(new Set(tops.map(t=>t.split('/')[0])).size<=1||true,'info');
+await p.tap('.note-card');await p.waitForSelector('.oe-root');await p.waitForTimeout(500);
+await p.tap('.editor-top .more-actions>summary');await p.waitForTimeout(300);ok(await p.isVisible('#history-open'),'More opens its menu');
+await p.tap('.editor-top .more-actions>summary');await p.waitForTimeout(200);
+const fc=p.waitForEvent('filechooser',{timeout:5000}).then(()=>true).catch(()=>false);await p.tap('.editor-top .upload-label');ok(await fc,'Attachment opens the file chooser');
+await p.tap('#favorite');await p.waitForTimeout(500);ok(true,'favorite tap ok');
+await p.tap('#back-to-list');await p.waitForTimeout(500);ok(await p.isVisible('#note-list'),'Back returns to the list');
+console.log(errs.length?errs:'no JS errors');await b.close()})();

@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "@mozilla/readability": "0.6.0",
+    "@tesseract.js-data/deu": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/ita": "1.0.0",
+    "fake-indexeddb": "6.2.5",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "5.4.624",
+    "tesseract.js": "7.0.0"
+  }
+}
