@@ -46,11 +46,11 @@ ok(await p.$$eval('.rem-row:not(.done)',e=>e.length)===before-1,'Abhaken in der 
 ok(await p.$eval('.rem-done-toggle',e=>e.textContent).then(t=>/completed \(\d+\)/.test(t)),'„Show completed“ erscheint');
 // Filter
 await p.click('[data-filter="all"]');await p.waitForSelector('.note-card');
-await p.click('.search-filters>summary');await p.selectOption('.search-filters [name=sort]','title');await p.waitForTimeout(600);
+await p.click('#sort-btn');await p.click('.sort-menu button:has-text("Title")');await p.waitForTimeout(600);
 const titles=await p.$$eval('.note-card h3',e=>e.map(x=>x.textContent.toLowerCase()));ok(titles.length>1&&titles.slice(0,6).every((t,i,a)=>i===0||a[i-1]<=t),'Sortierung nach Titel');
-ok(await p.isVisible('.fcount'),'Filter-Zähler sichtbar');
-await p.selectOption('.search-filters [name=reminder]','done');await p.waitForTimeout(600);ok(await p.$$eval('.note-card',e=>e.length)>=1,'Filter „Erinnerung erledigt“');
-await p.click('.search-filters .button');await p.waitForTimeout(500);ok(!(await p.isVisible('.fcount')),'Filter zurücksetzen');
+await p.click('.search-filters>summary');await p.selectOption('.search-filters [name=reminder]','done');await p.waitForTimeout(300);ok(await p.isVisible('.fcount'),'Filter-Zähler sichtbar (nur echte Filter zählen, nicht die Sortierung)');
+await p.waitForTimeout(300);await p.waitForTimeout(600);ok(await p.$$eval('.note-card',e=>e.length)>=1,'Filter „Erinnerung erledigt“');
+await p.click('.search-filters .button');await p.waitForTimeout(500);ok(!(await p.isVisible('.fcount')),'Filter zurücksetzen');await p.click('.search-filters>summary');await p.waitForTimeout(200);
 await p.screenshot({path:'p2-filter.png'});
 // Versionsverlauf
 await p.click('.note-card');await p.waitForSelector('.oe-root');await p.waitForTimeout(500);

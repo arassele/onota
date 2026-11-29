@@ -44,8 +44,8 @@
     const add = mk('button', 'tile add'); add.type = 'button'; add.dataset.icon = 'plus'; add.append(mk('span', 'tile-name', 'New notebook')); add.onclick = () => { hide(); $('new-book').click(); }; tiles.append(add);
     nb.append(tiles);
     // Fällig
-    const due = box2('Due soon', 'clock', 'c5');
-    if (!d.due.length) due.append(mk('p', 'dnone', 'Nothing due. Set a reminder from a note’s menu.'));
+    const hasDue = d.due.length > 0, hasTodos = d.todos.length > 0, hasFav = d.favorites.length > 0;
+    const due = box2('Due soon', 'clock', 'c7');
     for (const r of d.due) {
       const row = mk('div', 'drow drem'); row.dataset.color = colorOf(r.notebook_id); const late = new Date(r.due_at) < new Date(); if (late) row.classList.add('late');
       const cb = mk('button', 'rem-check'); cb.type = 'button'; cb.dataset.icon = 'circle'; cb.setAttribute('aria-label', 'Mark as done: ' + r.title);
@@ -54,21 +54,24 @@
       row.append(cb, main); due.append(row);
     }
     if (d.due.length) { const all = mk('button', 'link-action', 'Open calendar'); all.type = 'button'; all.onclick = () => goFilter('due'); due.append(all); }
-    grid.append(due);
     // Offene Aufgaben
-    const td = box2('Open to-dos', 'list-todo', 'c7');
-    if (!d.todos.length) td.append(mk('p', 'dnone', 'No open to-dos. Create one with “/” → To-do list.'));
+    const td = box2('Open to-dos', 'list-todo', 'c5');
     for (const t of d.todos) {
       const b = mk('button', 'drow'); b.type = 'button'; b.dataset.color = colorOf(t.notebook_id); const total = t.open + t.done;
       const main = mk('span', 'drow-main'); main.append(mk('span', 'drow-title', t.title || 'Untitled'));
       const bar = mk('span', 'prog'); const fill = mk('i'); fill.style.width = Math.round(100 * t.done / total) + '%'; bar.append(fill); main.append(bar);
       b.append(mk('i', 'dot'), main, mk('span', 'drow-date', t.done + '/' + total)); b.onclick = () => goNote(t.id); td.append(b);
     }
-    grid.append(td);
-    // Favoriten, zuletzt bearbeitet, Notizbücher
-    const hasFav = d.favorites.length > 0;
-    if (hasFav) { const fv = box2('Favorites', 'star', 'c5'); d.favorites.forEach(n => fv.append(noteRow(n))); grid.append(fv); }
-    const rc = box2('Pick up where you left off', 'history', hasFav ? 'c7' : 'c12'); if (!d.recent.length) rc.append(mk('p', 'dnone', 'No notes yet.')); d.recent.forEach(n => rc.append(noteRow(n))); grid.append(rc);
+    // Rangfolge: Was Aufmerksamkeit braucht, steht oben; leere Bereiche schrumpfen zu einer Zeile.
+    const fv = box2('Favorites', 'star', 'c5'); d.favorites.forEach(n => fv.append(noteRow(n)));
+    const rc = box2('Pick up where you left off', 'history', 'c7'); if (!d.recent.length) rc.append(mk('p', 'dnone', 'No notes yet.')); d.recent.forEach(n => rc.append(noteRow(n)));
+    const lead = [hasDue && due, hasTodos && td].filter(Boolean);
+    if (lead.length === 2) { due.className = 'dbox c7'; td.className = 'dbox c5'; grid.append(due, td); }
+    else if (lead.length === 1) { const one = lead[0]; one.className = 'dbox ' + (hasFav ? 'c7' : 'c12'); grid.append(one); }
+    else { const calm = mk('section', 'dbox c12 calm'); const msg = mk('p', 'dnone', 'All caught up: nothing due and no open to-dos.'); msg.dataset.icon = 'check'; calm.append(msg); grid.append(calm); }
+    if (lead.length === 1) { if (hasFav) { fv.className = 'dbox c5'; grid.append(fv); } rc.className = 'dbox c12'; grid.append(rc); }
+    else if (lead.length === 2) { if (hasFav) { rc.className = 'dbox c7'; fv.className = 'dbox c5'; grid.append(rc, fv); } else { rc.className = 'dbox c12'; grid.append(rc); } }
+    else { if (hasFav) { rc.className = 'dbox c7'; fv.className = 'dbox c5'; grid.append(rc, fv); } else { rc.className = 'dbox c12'; grid.append(rc); } }
     grid.append(nb);
     frag.append(grid); box.replaceChildren(frag);
   }

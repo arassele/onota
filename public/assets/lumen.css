@@ -384,7 +384,7 @@ input:not([type=checkbox]):not([type=radio]),textarea,select,.search{border-colo
 .trash-actions{display:flex;gap:8px;flex-wrap:wrap}
 .button.danger,.link-action.danger{color:var(--danger)}
 .button.danger{border-color:color-mix(in srgb,var(--danger) 40%,var(--paper))}
-.button.danger:hover{background:color-mix(in srgb,var(--danger) 10%,var(--paper))}
+.button.danger:hover{background:color-mix(in srgb,var(--danger) 8%,var(--paper));color:color-mix(in srgb,var(--danger) 82%,#000)}
 .primary.danger{background:var(--danger);border-color:var(--danger);color:#fff}
 .editor.in-trash .editor-top>div,.editor.in-trash .more-actions,.editor.in-trash .note-extras,.editor.in-trash .toastui-editor-toolbar,.editor.in-trash .editor-footer,.editor.in-trash .hint{display:none}
 .editor.in-trash .edit-title,.editor.in-trash .rich-editor{opacity:.75}

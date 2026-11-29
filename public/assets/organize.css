@@ -409,3 +409,22 @@
   .list-toolrow>details[open]>:not(summary){position:absolute;left:0;right:0;top:100%;z-index:25;margin-top:2px;padding:14px;background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(20,20,30,.18);max-height:60vh;overflow:auto}
   .list-toolrow>details[open]>summary{color:var(--ink)}
 }
+
+/* Audit: Sortierung gibt es nur einmal (Knopf im Listenkopf), ruhige Dashboard-Zeile, Fokus, Touch-Flächen */
+.search-filters label:has(select[name=sort]){display:none}
+.dash-actions{display:flex;gap:8px}
+.dbox.calm{padding:14px 22px;background:transparent;box-shadow:none;border-style:dashed}
+.dbox.calm .dnone{margin:0;display:flex;align-items:center;gap:8px}
+.dbox.calm .dnone[data-icon]::before{width:16px;height:16px}
+#editor:focus{outline:none}
+.rail-books[data-color]::before{color:var(--dot)}
+body:has(#editor[hidden]) .top-status{display:none}
+@media(min-width:801px){.workspace:not(.side-off) .top-new{display:none}}
+@media(pointer:coarse){
+  .list-meta .sort-btn,.seg button,#edit-tags,.note-extras>summary,.nb-more,#trash-note,.editor-top .upload-label{min-height:44px!important}
+  .list-meta .sort-btn{padding-top:10px!important;padding-bottom:10px!important}
+  .seg button{padding:0 14px}
+  #edit-tags{height:auto}
+}
+/* Erinnerungs-Zähler: Hintergrund und Schrift aus den Grundfarben, damit der Kontrast in beiden Themes stimmt */
+#due-filter[data-count]::after{background:var(--ink)!important;color:var(--paper)!important}
