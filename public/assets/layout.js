@@ -52,7 +52,12 @@
     if (due && sum) { const label = due.value ? formatDue(due.value) : 'Reminder'; const t = sum.querySelector('.sum-text'); if (t && t.textContent !== label) t.textContent = label; sum.parentElement.classList.toggle('has-due', !!due.value); }
   }
   function formatDue(v) { const d = new Date(v); if (isNaN(d)) return 'Reminder'; return d.toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
-  setInterval(sync, 400); sync();
+  sync();
+  // Statt zu pollen: bei Änderungen der gespiegelten Elemente und bei Eingaben nachführen
+  { const mo = new MutationObserver(() => requestAnimationFrame(sync));
+    for (const el of [$('username'), $('avatar'), $('save-status'), $('view-title'), $('edit-book'), ed, ws]) if (el) mo.observe(el, { childList: true, characterData: true, subtree: true, attributes: true });
+    for (const el of [title, $('edit-due')]) el && el.addEventListener('input', sync); book.addEventListener('change', sync);
+    const fill = fillEditor; fillEditor = function () { const r = fill.apply(this, arguments); sync(); return r; }; }
 
   // ---------------------------------------------------------------- Spaltenbreite per Maus
   const handle = mk('div', 'col-resizer'); handle.setAttribute('role', 'separator'); handle.setAttribute('aria-orientation', 'vertical'); handle.setAttribute('aria-label', 'Resize note list'); handle.tabIndex = 0; handle.title = 'Drag to resize · double-click to reset';

@@ -9,7 +9,7 @@ await post('save_mail_senders',{addresses:''});
 // Notiz
 let r=await post('create',{title:'P3 API'});const nid=r.j.id;
 // Bild hochladen
-const png=fs.readFileSync(__dirname+'/public/assets/icon192.png');
+const png=fs.readFileSync((process.env.ONOTA_ROOT||__dirname)+'/public/assets/icon192.png');
 let up=await api.post('/api.php?action=upload',{headers:H,multipart:{note_id:String(nid),file:{name:'bild.png',mimeType:'image/png',buffer:png}}});const uj=await up.json();
 ok(up.status()===200&&uj.id>0&&uj.mime==='image/png','Upload liefert id und mime ('+uj.id+')');
 let dl=await api.get('/api.php?action=download&id='+uj.id+'&inline=1');

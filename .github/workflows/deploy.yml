@@ -1,20 +1,26 @@
 name: FTP Deployment
 
-# Uploads app/ and public/ to your web space over FTPS on every push to main.
+# Uploads app/ and public/ to your web space over FTPS on every push to main, after the tests passed.
 # storage/ and config.php on the server stay untouched (config.php is never part of this repository).
 #
-# Required repository secrets (Settings → Secrets and variables → Actions):
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
 #   FTP_SERVER      e.g. ftp.example.com
 #   FTP_USERNAME    FTP user
 #   FTP_PASSWORD    FTP password
-#   FTP_SERVER_DIR  Chang-Ordner auf dem Server, mit / am Ende, e.g. /chang/
-#                   (the folder where app/, public/ and config.php live)
+#   FTP_SERVER_DIR  the folder on the server that contains app/, public/ and config.php, with a trailing /
+# Optional:
+#   SITE_URL        public address of your installation, e.g. https://notes.example.com (enables the smoke test)
 
 on:
   push:
     branches:
       - main
   workflow_dispatch:
+    inputs:
+      skip_tests:
+        description: 'Skip the tests (emergency only, e.g. when a test itself is broken)'
+        type: boolean
+        default: false
 
 concurrency:
   group: ftp-deploy
@@ -24,7 +30,13 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_tests) }}
+    uses: ./.github/workflows/tests.yml
+
   deploy:
+    needs: test
+    if: ${{ !cancelled() && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -50,6 +62,9 @@ jobs:
         run: |
           find app public -name '*.php' -not -path 'public/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
 
+      - name: Check asset versions
+        run: bash .github/scripts/check-asset-versions.sh "${{ github.event.before }}" HEAD
+
       - name: Refuse private files
         run: |
           if find app public \( -name 'config.php' -o -name 'install.php' -o -name '*.sqlite*' -o -name '*.sql' -o -name '.env*' \) | grep .; then
@@ -59,12 +74,11 @@ jobs:
       - name: Prepare upload folder
         run: |
           # Set file times to the last commit so only changed files are uploaded.
-          git ls-files -z app public config.php | while IFS= read -r -d '' f; do
+          git ls-files -z app public | while IFS= read -r -d '' f; do
             touch -d "@$(git log -1 --format=%ct -- "$f")" "$f"
           done
           mkdir deploy
           cp -a app public deploy/
-          if [ -f config.php ]; then php -l config.php > /dev/null && cp -p config.php deploy/config.php; fi
 
       - name: Install lftp
         run: sudo apt-get update -qq && sudo apt-get install -y -qq lftp
@@ -88,9 +102,24 @@ jobs:
           {
             echo "open -u \"$FTP_USERNAME\" --env-password \"$FTP_SERVER\""
             echo "cd \"$FTP_SERVER_DIR\""
+            # --delete removes files from the server that no longer exist in the repository, only inside
+            # app/, public/assets/ and public/vendor/. storage/, config.php and everything else stay untouched.
             echo "mirror -R --only-newer --no-perms --parallel=4 --verbose deploy/app app"
             echo "mirror -R --only-newer --no-perms --parallel=4 --verbose deploy/public public"
-            if [ -f deploy/config.php ]; then echo "put deploy/config.php -o config.php"; fi
+            # Second pass: clean up only after the upload, so the site never points to a file that is already deleted.
+            echo "mirror -R --only-newer --delete --no-perms --parallel=4 --verbose deploy/app app"
+            echo "mirror -R --only-newer --delete --no-perms --parallel=4 --verbose deploy/public/assets public/assets"
+            echo "mirror -R --only-newer --delete --no-perms --parallel=4 --verbose deploy/public/vendor public/vendor"
             echo "bye"
           } >> lftp.script
           lftp -f lftp.script
+
+      - name: Smoke test (site answers after the upload)
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then echo "SITE_URL not set, smoke test skipped."; exit 0; fi
+          url="${SITE_URL%/}"
+          curl -fsS --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null "$url/" || { echo "::error::$url/ does not answer."; exit 1; }
+          curl -fsS --retry 6 --retry-delay 10 --retry-all-errors "$url/api.php?action=me" | grep -q '"csrf"' || { echo "::error::The API does not answer as expected."; exit 1; }
+          echo "Smoke test passed: $url"

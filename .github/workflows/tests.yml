@@ -1,0 +1,56 @@
+name: Tests
+
+# Läuft bei jedem Pull Request, bei jedem Push außerhalb von main und als Vorstufe des Deployments (deploy.yml).
+# Baut eine Wegwerf-Instanz (SQLite, synthetische Konfiguration), legt Beispieldaten an und führt alle
+# automatischen Tests aus (siehe entwickler/ci/run-tests.sh). Es werden nie echte Daten oder Postfächer berührt.
+
+on:
+  pull_request:
+  push:
+    branches-ignore:
+      - main
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, mbstring, openssl, curl, :imap
+          coverage: none
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: PHP syntax check
+        run: find app public -name '*.php' -not -path 'public/vendor/*' -print0 | xargs -0 -n1 php -l > /dev/null
+
+      - name: Check asset versions
+        run: |
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          bash .github/scripts/check-asset-versions.sh "$base" HEAD
+
+      - name: Install test tools
+        run: |
+          npm ci --prefix entwickler
+          mkdir -p "$RUNNER_TEMP/pw" && npm install --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+
+      - name: Run tests
+        env:
+          NODE_PATH: ${{ runner.temp }}/pw/node_modules
+        run: entwickler/ci/run-tests.sh

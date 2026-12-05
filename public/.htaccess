@@ -11,7 +11,9 @@ Require all granted
 <IfModule mod_deflate.c>
 AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript text/javascript application/json image/svg+xml application/manifest+json
 </IfModule>
-# CSS/JS jedes Mal per ETag prüfen (Offline-Skripte sind unversioniert); Schriften/Bilder 30 Tage. PHP setzt selbst no-store.
+# CSS/JS ohne Versionsangabe jedes Mal per ETag prüfen (Offline-Skripte sind unversioniert); Schriften/Bilder 30 Tage. PHP setzt selbst no-store.
+# Dateien mit ?v=… in der Adresse ändern sich nie: ein Jahr zwischenspeichern. Bei jeder Änderung an einer Datei die Versionsnummer
+# in shell.html (bzw. der Datei, die sie lädt) erhöhen. Der Deploy-Workflow bricht sonst ab (.github/scripts/check-asset-versions.sh).
 <IfModule mod_headers.c>
 <FilesMatch "\.(css|js|svg|webmanifest)$">
 Header set Cache-Control "no-cache"
@@ -19,4 +21,7 @@ Header set Cache-Control "no-cache"
 <FilesMatch "\.(woff2|png|jpg|webp|gz|wasm)$">
 Header set Cache-Control "public, max-age=2592000"
 </FilesMatch>
+<If "%{QUERY_STRING} =~ /(^|&)v=[0-9][0-9.]*$/ && %{REQUEST_URI} =~ /\.(css|js|svg|png)$/">
+Header set Cache-Control "public, max-age=31536000, immutable"
+</If>
 </IfModule>

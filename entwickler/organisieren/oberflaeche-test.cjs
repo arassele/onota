@@ -8,7 +8,7 @@ await p.screenshot({path:'p2-list.png'});
 // Dashboard
 await p.click('#dash-open');await p.waitForSelector('.dsum');await p.waitForTimeout(500);
 ok(await p.isVisible('#dashboard')&&!(await p.isVisible('.content-grid')),'Dashboard öffnet und ersetzt die Liste');
-ok(await p.$$eval('.dsum-link',e=>e.length)===4&&await p.$$eval('.tile',e=>e.length)>=3,'Zahlen und Notizbuch-Kacheln');
+ok(await p.$$eval('.dsum-link',e=>e.length)===4&&await p.$$eval('.nbrow',e=>e.length)>=3,'Zahlen und Notizbuch-Zeilen');
 await p.screenshot({path:'p2-dash.png'});
 // Notizbuch-Menü
 await p.click('.sidebar .nb-row:nth-child(1) .nav-item');await p.waitForSelector('.note-card');

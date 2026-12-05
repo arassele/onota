@@ -45,7 +45,7 @@ await p.click('#side-toggle');
 await p.click('#dash-open');await p.waitForSelector('.dsum');await p.waitForTimeout(500);
 ok(!(await p.isVisible('.top-status')),'"Saved" is hidden on the dashboard');ok(!(await p.isVisible('#top-new')),'top-bar New note hidden while the sidebar is expanded');
 const sp=await p.$$eval('.dgrid>.dbox',e=>e.map(x=>(x.querySelector('h2')?.textContent||'calm')+':'+[...x.classList].find(c=>/^c\d+$/.test(c)||c==='c12')));console.log('dashboard order:',sp.join(' | '));
-ok(await p.$$eval('.dgrid>.dbox.c12',e=>e.length)>=1,'dashboard has full-width rows');
+ok(await p.evaluate(()=>{const d=document.getElementById('dashboard');return d.scrollHeight<=d.clientHeight+1}),'dashboard needs no scrolling on a desktop window');
 await p.screenshot({path:'af-dash.png'});
 // --- mobile
 const ctx=await b.newContext({...devices['Pixel 7']});p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.message));await login(p);

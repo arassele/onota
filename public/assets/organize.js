@@ -2,22 +2,24 @@
 // Gemeinsame Tastatur- und Fokus-Logik für Popup-Menüs (Sortierung, Notizbuch-Auswahl, Notizbuch-Optionen)
 window.OnotaMenu = {
   enhance(pop, trigger, close) {
-    const items = () => [...pop.querySelectorAll('[role^=menuitem]')];
+    const items = () => [...pop.querySelectorAll('[role^=menuitem], [role=option]')];
     items().forEach(i => { i.tabIndex = -1; });
-    trigger.setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-haspopup', 'menu'); trigger.setAttribute('aria-expanded', 'true');
     pop.addEventListener('click', () => { pop._ret = true; }, true);
     const watch = new MutationObserver(() => { if (!pop.isConnected) { watch.disconnect(); trigger.setAttribute('aria-expanded', 'false'); if (pop._ret && trigger.isConnected) trigger.focus({ preventScroll: true }); } });
     watch.observe(document.body, { childList: true });
     pop.addEventListener('keydown', e => {
       const list = items(), i = list.indexOf(document.activeElement);
       const go = n => { e.preventDefault(); list[(n + list.length) % list.length]?.focus(); };
-      if (e.key === 'ArrowDown') go(i + 1); else if (e.key === 'ArrowUp') go(i < 0 ? -1 : i - 1);
+      const grid = pop.querySelector('.sw-grid'); const cols = grid ? Math.max(1, getComputedStyle(grid).gridTemplateColumns.split(' ').length) : 1;
+      if (grid && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); const j = i + (e.key === 'ArrowDown' ? cols : -cols); list[Math.min(Math.max(j, 0), list.length - 1)]?.focus(); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') go(i < 0 ? -1 : i - 1);
       else if (e.key === 'Home') go(0); else if (e.key === 'End') go(-1);
       else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); pop._ret = true; close(); }
       else if (e.key === 'Tab') { e.preventDefault(); pop._ret = true; close(); }
       else if (e.key.length === 1 && /\S/.test(e.key)) { const k = e.key.toLowerCase(), order = [...list.slice(i + 1), ...list.slice(0, i + 1)]; const hit = order.find(x => x.textContent.trim().toLowerCase().startsWith(k)); if (hit) { e.preventDefault(); hit.focus(); } }
     });
-    (pop.querySelector('[aria-checked=true], .on') || items()[0])?.focus({ preventScroll: true });
+    (pop.querySelector('[aria-checked=true], [aria-selected=true], .on') || items()[0])?.focus({ preventScroll: true });
   }
 };
 // Notizbücher (Menü, Farbe, Löschen), Erinnerung "erledigt" im Editor, Versionsverlauf mit Vergleich, Startseite.
@@ -71,12 +73,12 @@ window.OnotaMenu = {
     const grid = mk('div', 'sw-grid'); pop.append(grid);
     const cur = OnotaColors.of(b);
     for (const [key, label] of [['', 'Default (gray)'], ...OnotaColors.list]) {
-      const s = mk('button', 'sw' + ((b.color || '') === key ? ' on' : '')); s.type = 'button'; s.title = label; s.setAttribute('aria-label', label); s.setAttribute('role', 'option');
+      const s = mk('button', 'sw' + ((b.color || '') === key ? ' on' : '')); s.type = 'button'; s.title = label; s.setAttribute('aria-label', label); s.setAttribute('role', 'option'); s.setAttribute('aria-selected', String((b.color || '') === key));
       s.dataset.color = key || OnotaColors.of({ name: b.name }); if (!key) s.classList.add('auto');
       s.onclick = async () => { closePop(); try { await api('notebook_update', { id: b.id, color: key }); await refreshAll(); } catch (e) { toast(e.message); } };
       grid.append(s);
     }
-    void cur; place(pop, anchor);
+    void cur; place(pop, anchor); OnotaMenu.enhance(pop, anchor, closePop); anchor.setAttribute('aria-haspopup', 'listbox');
   }
   async function deleteBook(b) {
     const others = books.filter(x => x.id !== b.id && x.role === 'owner');
@@ -114,12 +116,14 @@ window.OnotaMenu = {
   // ---------------------------------------------------------------- Farbe des aktuellen Notizbuchs am Auswahlfeld
   const bookSel = $('edit-book');
   const paintBookSel = () => { const b = books.find(x => String(x.id) === String(bookSel.value)); bookSel.dataset.color = b ? OnotaColors.of(b) : 'gray'; };
-  bookSel.addEventListener('change', paintBookSel); setInterval(paintBookSel, 600);
+  bookSel.addEventListener('change', paintBookSel); addEventListener('onota-books', paintBookSel);
 
   // ---------------------------------------------------------------- Erinnerung erledigt (im Editor)
   const done = $('due-done');
   const syncDone = () => { if (!selected) return; const has = !!$('edit-due').value; done.disabled = !has; done.checked = has && !!Number(selected.due_done); document.querySelector('.note-extras')?.classList.toggle('is-done', done.checked); };
-  setInterval(syncDone, 500);
+  $('edit-due').addEventListener('input', syncDone); $('edit-due').addEventListener('change', syncDone);
+  // Beim Füllen des Editors aktualisieren (statt per Timer)
+  { const fill = fillEditor; fillEditor = function () { const r = fill.apply(this, arguments); paintBookSel(); syncDone(); return r; }; }
   done.addEventListener('change', guarded(async () => {
     if (!selected) return; const want = done.checked;
     if (dirty && !(await save())) { done.checked = !want; return; }
@@ -239,7 +243,7 @@ for (const [sel, label] of [['#back-to-list', 'Back to note list'], ['#favorite'
   document.addEventListener('click', e => { if (pop && !pop.contains(e.target) && !btn.contains(e.target)) close(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }); addEventListener('resize', close);
   btn.onclick = () => { if (pop) return close();
     pop = document.createElement('div'); pop.className = 'menu pop rail-menu'; pop.setAttribute('role', 'menu');
-    for (const b of books) { const x = document.createElement('button'); x.type = 'button'; x.setAttribute('role', 'menuitem'); x.dataset.icon = 'notebook'; x.dataset.color = OnotaColors.of(b); if (filter === 'book' && book === b.id) x.classList.add('on');
+    for (const b of books) { const x = document.createElement('button'); x.type = 'button'; x.setAttribute('role', 'menuitem'); x.dataset.icon = 'notebook'; x.dataset.color = OnotaColors.of(b); x.dataset.id = b.id; if (filter === 'book' && book === b.id) x.classList.add('on');
       const t = document.createElement('span'); t.textContent = b.name; const n = document.createElement('span'); n.className = 'rm-n'; n.textContent = b.note_count ?? ''; x.append(t, n);
       x.onclick = async () => { close(); window.hideDashboard?.(); try { await changeFilter('book', b.id); } catch (err) { toast(err.message); } }; pop.append(x); }
     document.body.append(pop); const r = btn.getBoundingClientRect(); pop.style.left = (r.right + 8) + 'px'; pop.style.top = Math.max(8, Math.min(r.top, innerHeight - pop.offsetHeight - 8)) + 'px'; OnotaMenu.enhance(pop, btn, close); }; })();
@@ -280,7 +284,8 @@ for (const [sel, label] of [['#back-to-list', 'Back to note list'], ['#favorite'
   const show = s.showModal; let opener = null;
   s.showModal = function () { if (!this.open) { opener = document.activeElement; if (!opener || opener === document.body || !opener.offsetParent) { const u = document.getElementById('user-btn'); opener = u && u.offsetParent ? u : document.querySelector('.dock [data-dock=settings]'); } } show.call(this); };
   const profile = document.getElementById('settings-button');
-  new MutationObserver(() => { if (profile) { if (s.open) profile.setAttribute('aria-current', 'page'); else profile.removeAttribute('aria-current'); }
+  const mainPane = document.querySelector('.main');
+  new MutationObserver(() => { if (mainPane) mainPane.inert = s.open; if (profile) { if (s.open) profile.setAttribute('aria-current', 'page'); else profile.removeAttribute('aria-current'); }
     if (!s.open && opener && opener.isConnected && opener !== document.body) { const o = opener; opener = null; setTimeout(() => o.focus({ preventScroll: true }), 30); } }).observe(s, { attributes: true, attributeFilter: ['open'] }); })();
 
 // Fokus beim Wechsel zwischen Liste und Notiz (mobil immer, am Desktop bei Tastaturbedienung)

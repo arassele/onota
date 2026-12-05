@@ -10,6 +10,7 @@ ok((await p.$$eval('.menu.pop button',e=>e.map(x=>x.textContent.trim()))).join()
 await p.screenshot({path:'mob2.png'});
 await p.mouse.click(5,300);await p.waitForTimeout(300);
 // long press on another notebook via touch events
+await p.$eval('#books .nb-row:nth-child(3) .nav-item',e=>e.scrollIntoView({inline:'center',block:'nearest'}));await p.waitForTimeout(300);
 const box=await p.$eval('#books .nb-row:nth-child(3) .nav-item',e=>{const r=e.getBoundingClientRect();return{x:r.x+r.width/2,y:r.y+r.height/2}});
 const cdp=await ctx.newCDPSession(p);
 await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x,y:box.y}]});await p.waitForTimeout(800);

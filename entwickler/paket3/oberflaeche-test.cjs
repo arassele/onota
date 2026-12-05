@@ -30,9 +30,9 @@ await p.screenshot({path:'p3-list.png'});
 await p.fill('#search','');await p.waitForTimeout(500);
 // ---------- Bild über „/“
 await p.click('#new-note');await p.waitForSelector('.oe-root');await p.waitForTimeout(600);await p.fill('#edit-title','Bilder & Links');
-await p.click('.oe-root');await p.keyboard.type('Vorher');await p.keyboard.press('Enter');await p.keyboard.type('/imag');await p.waitForSelector('.oe-menu');
+await p.click('.oe-root');await p.keyboard.type('Vorher');await p.keyboard.press('Enter');await p.keyboard.type('/imag');await p.waitForSelector('.oe-menu');await p.waitForTimeout(400);
 const [fc]=await Promise.all([p.waitForEvent('filechooser'),p.keyboard.press('Enter')]);
-await fc.setFiles(__dirname+'/public/assets/icon192.png');
+await fc.setFiles((process.env.ONOTA_ROOT||__dirname)+'/public/assets/icon192.png');
 await p.waitForSelector('.oe-b[data-t="img"] img',{timeout:8000});await p.waitForTimeout(500);
 ok(/!\[icon192\]\(api\.php\?action=download&id=\d+&inline=1\)/.test(await md()),'Bild über „/ Image“ eingefügt, Markdown enthält das Bild');
 const loaded=await p.$eval('.oe-b[data-t="img"] img',i=>i.complete&&i.naturalWidth>0);ok(loaded,'Bild wird wirklich angezeigt');

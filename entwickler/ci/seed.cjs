@@ -1,0 +1,26 @@
+// Legt in einer FRISCHEN Wegwerf-Instanz zwei Konten und Beispieldaten an (nie gegen echte Daten ausführen).
+const {request}=require('playwright');
+const B=process.env.ONOTA_BASE||'http://127.0.0.1:8790';
+const KEY=process.env.ONOTA_INSTALL_KEY||'ci-install-key-0123456789abcdef0123456789';
+(async()=>{const api=await request.newContext({baseURL:B});
+ let me=await (await api.get('/api.php?action=me')).json();
+ const inst=await api.post('/install.php',{form:{csrf:me.csrf,key:KEY,name1:'Anna Test',email1:'a@example.test',password1:'Testpasswort-123!',name2:'Ben Test',email2:'b@example.test',password2:'Testpasswort-456!'}});
+ if(!inst.ok())throw new Error('Installation fehlgeschlagen '+inst.status());
+ await api.post('/api.php?action=login',{headers:{'X-CSRF-Token':me.csrf},data:{email:'a@example.test',password:'Testpasswort-123!'}});
+ me=await (await api.get('/api.php?action=me')).json();const H={'X-CSRF-Token':me.csrf};
+ const post=async(a,d)=>{const r=await api.post('/api.php?action='+a,{headers:H,data:d||{}});const j=await r.json().catch(()=>({}));if(!r.ok())throw new Error(a+' '+r.status()+' '+JSON.stringify(j));return j};
+ const get=async q=>(await api.get('/api.php?'+q)).json();
+ const def=(await get('action=notebooks')).notebooks[0];
+ const allg=(await get('action=notebooks')).notebooks.find(b=>b.name==='General')||def, reisen=await post('notebook',{name:'Reisen',color:'peach'}), archiv=await post('notebook',{name:'Archiv'}), proj=await post('notebook',{name:'Projekte',color:'teal'});
+ const mk=async(t,c,nb,tags,due)=>{const n=await post('create',{title:t,notebook_id:nb});const g=(await get('action=get&id='+n.id)).note;await post('save',{id:n.id,version:g.version,title:t,content:c,tags:tags||'',notebook_id:nb,due_at:due||null,checklist:[]});return n.id};
+ const ids=[];
+ ids.push(await mk('Reiseplanung Chiang Mai','Unterkunft in der Altstadt buchen, Elefantenpark ohne Reiten auswählen, Nachtmarkt am Sonntag.',reisen.id,'Reise, Thailand',new Date(Date.now()+2*86400e3).toISOString()));
+ ids.push(await mk('Checkliste Rucksack','- [ ] Reisepass\n- [ ] Ladegerät\n- [x] Sonnencreme',reisen.id,'Reise'));
+ ids.push(await mk('Autosave-Test','Versionstest. '.repeat(8),def.id,''));
+ ids.push(await mk('Einkaufsliste','- [ ] Milch\n- [ ] Brot\n- [x] Kaffee',allg.id,'Haushalt'));
+ for(let i=1;i<=40;i++)ids.push(await mk('Notiz '+String(i).padStart(2,'0'),'Beispieltext Nummer '+i+' mit **Fettdruck** und einem Link https://example.test/'+i,i%3?def.id:(i%2?allg.id:reisen.id),i%4?'':'Idee'));
+ ids.push(await mk('Handy-Ansicht Testdokument',require('fs').readFileSync(__dirname+'/../editor/doc.md','utf8'),proj.id,'Test'));
+ ids.push(await mk('Archivierte Idee','Alt, aber aufgehoben.',archiv.id,''));
+ await post('notes_bulk',{op:'favorite',ids:[ids[0],ids[3],ids[7]]});
+ const due2=new Date(Date.now()+3*86400e3).toISOString();let n=(await get('action=get&id='+ids[5])).note;await post('save',{id:ids[5],version:n.version,title:n.title,content:n.content,tags:'',notebook_id:n.notebook_id,due_at:due2,checklist:[]});
+ console.log('Seed fertig:',ids.length,'Notizen, 3 Notizbücher');await api.dispose();})().catch(e=>{console.error(e);process.exit(1)});

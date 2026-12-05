@@ -1,0 +1,23 @@
+CSS-Prüfwerkzeuge (Audit Runde 8)
+
+Nur gegen eine Test-Instanz verwenden (http://127.0.0.1:8790, Testkonto a@example.test).
+ONOTA_TEST_ROOT = Ordner der Test-Instanz (für das Zurücksetzen von storage/rate-*).
+
+1. node parse.cjs <datei.css> <out.json>          -> alle !important-Deklarationen mit Position
+2. node run-imp.cjs <out.json> /<datei>.css <verdict.json>
+   Prüft in ~75 Zuständen (hell/dunkel, Desktop/Tablet/Handy, Editor, Dashboard, Auswahl, Menüs),
+   ob das Entfernen eines !important den berechneten Wert irgendeines passenden Elements ändert.
+   Übergänge und Animationen werden dabei abgeschaltet (sonst täuschen sie "gleich" vor).
+3. node run-dyn.cjs <verdict.json> <dyn.json>     -> Fälle, in denen Hover/Fokus-Regeln dann durchschlagen würden (behalten)
+4. node snap.cjs vorher.json / nachher.json, node diff.cjs vorher.json nachher.json
+   Vollständiger Stilvergleich aller Elemente. Bekanntes Rauschen: Breite der Liste bei 820 px
+   (aus gespeicherter Spaltenbreite) und das Dashboard über Minuten hinweg (Uhrzeit).
+Achtung: Zwei Deklarationen, die sich gegenseitig absichern, erscheinen einzeln als "entbehrlich".
+Darum nach dem Entfernen immer Schritt 4 laufen lassen.
+
+Farben: HEX=1 node parse.cjs ... ; node mkhex.cjs ...; node run-val.cjs ... (ersetzt Hex nur durch gleichwertige Tokens).
+
+Hinweis seit Audit Runde 9: Alle Stylesheets stehen in einer Datei, public/assets/onota.css (Abschnitte mit
+"/* ===== name ===== */", Reihenfolge = alte Ladereihenfolge). Die Werkzeuge erwarten eine Datei als Argument
+(z. B. run-imp.cjs <out.json> /onota.css <verdict.json>); die Regelpfade beziehen sich dann auf diese eine Datei.
+Test-Instanz und Zugangsdaten: entwickler/ci/setup-instance.sh und seed.cjs (ONOTA_ROOT = Instanzordner).

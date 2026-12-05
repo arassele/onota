@@ -25,8 +25,39 @@ function todo_counts(string $content): array {
     preg_match_all('/^\s*[-*+]\s+\[ \]/m',$content,$a);preg_match_all('/^\s*[-*+]\s+\[[xX]\]/m',$content,$b);
     return [count($a[0]),count($b[0])];
 }
+/** Notiz laden, ohne bei fehlendem Zugriff abzubrechen (für Mehrfachaktionen): null = überspringen. */
+function bulk_note(int $id,int $uid,bool $write): ?array {
+    $n=sql('SELECT * FROM notes WHERE id=?',[$id])->fetch();if(!$n)return null;
+    $b=sql('SELECT user_id FROM notebooks WHERE id=?',[(int)$n['notebook_id']])->fetch();if(!$b)return null;
+    $role=(int)$b['user_id']===$uid?'owner':sql('SELECT role FROM book_members WHERE book_id=? AND user_id=?',[(int)$n['notebook_id'],$uid])->fetchColumn();
+    if(!$role||($write&&$role==='read'))return null;
+    return $n+['role'=>$role];
+}
 function organize_api(string $action,array $u): void {
     $uid=(int)$u['id']; organize_schema();
+    if($action==='notes_bulk') {
+        // Mehrere Notizen auf einmal: in den Papierkorb, zurückholen, verschieben, Favorit setzen oder entfernen.
+        $a=body();$op=(string)($a['op']??'');if(!in_array($op,['trash','restore','move','favorite','unfavorite'],true))fail('Unknown action.');
+        $ids=array_values(array_unique(array_map('intval',(array)($a['ids']??[]))));if(!$ids||count($ids)>200)fail('Select between 1 and 200 notes.');
+        $target=0;if($op==='move'){$target=(int)($a['notebook_id']??0);$tb=book_access($target,$uid,true);if((int)$tb['user_id']!==$uid)fail('Notes can only be moved into your own notebooks.',403);}
+        $done=0;$skipped=0;$now=date('c');
+        db()->beginTransaction();
+        try{foreach($ids as $id){
+            $n=bulk_note($id,$uid,true);if(!$n){$skipped++;continue;}
+            if($op==='move'&&$n['role']!=='owner'){$skipped++;continue;}
+            snapshot_note($n,$uid);
+            $set=['trash'=>'deleted=1','restore'=>'deleted=0','move'=>'notebook_id='.$target,'favorite'=>'favorite=1','unfavorite'=>'favorite=0'][$op];
+            sql('UPDATE notes SET '.$set.',version=version+1,updated_at=? WHERE id=?',[$now,$id]);$done++;
+        }db()->commit();}catch(Throwable $e){if(db()->inTransaction())db()->rollBack();throw $e;}
+        output(['ok'=>true,'done'=>$done,'skipped'=>$skipped]);
+    }
+    if($action==='notes_export') {
+        $a=body();$ids=array_values(array_unique(array_map('intval',(array)($a['ids']??[]))));if(!$ids||count($ids)>200)fail('Select between 1 and 200 notes.');
+        $out=[];foreach($ids as $id){$n=bulk_note($id,$uid,false);if(!$n)continue;
+            $bk=sql('SELECT name FROM notebooks WHERE id=?',[(int)$n['notebook_id']])->fetchColumn();
+            $out[]=['id'=>(int)$n['id'],'title'=>$n['title'],'content'=>$n['content'],'tags'=>$n['tags'],'notebook'=>(string)$bk,'created_at'=>$n['created_at'],'updated_at'=>$n['updated_at']];}
+        output(['notes'=>$out]);
+    }
     if($action==='note_send') {
         // Eine Kopie der Notiz (Titel und Text, ohne Anhänge) an eine andere Person auf diesem Onota schicken.
         $a=body();throttle('notesend:'.$uid,30,3600);$n=own_note((int)($a['id']??0),$uid);

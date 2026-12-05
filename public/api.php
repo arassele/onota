@@ -7,7 +7,7 @@ require_once dirname(__DIR__).'/app/search.php';
 security();
 try {
     $action=$_GET['action']??'me'; $method=$_SERVER['REQUEST_METHOD'];
-    $write=['claude_config','claude_models','claude_run','favorite','google_unlink','login','logout','create','save','notebook','notebook_update','notebook_delete','reminder_done','upload','rotate_token','revoke_token','password','rotate_mail','clip','save_mail_senders','set_mail_code','save_preferences','search_save','search_delete','share_book','restore_version','ocr_save','backup_now','backup_restore','redeem_link','request_reset','discard_draft','purge_note','empty_trash','admin_link','admin_revoke','admin_update','link_note','unlink_note','sync_note','capture','obs_create_token','obs_revoke_token','note_send','mailbox_save','mailbox_test','mailbox_remove'];
+    $write=['claude_config','claude_models','claude_run','favorite','google_unlink','login','logout','create','save','notebook','notebook_update','notebook_delete','reminder_done','upload','rotate_token','revoke_token','password','rotate_mail','clip','save_mail_senders','set_mail_code','save_preferences','search_save','search_delete','share_book','restore_version','ocr_save','backup_now','backup_restore','redeem_link','request_reset','discard_draft','purge_note','empty_trash','admin_link','admin_revoke','admin_update','link_note','unlink_note','sync_note','capture','obs_create_token','obs_revoke_token','note_send','notes_bulk','notes_export','mailbox_save','mailbox_test','mailbox_remove'];
     if(in_array($action,$write,true) && $method!=='POST') fail('POST required.',405);
     if($method==='POST' && !($action==='clip' && isset($_SERVER['HTTP_X_CHANG_TOKEN']))) csrf();
     if($action==='google_status') {

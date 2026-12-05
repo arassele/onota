@@ -24,9 +24,13 @@
     const bk = books.find(x => x.id == n.notebook_id); b.append(mk('i', 'dot'), t, mk('span', 'drow-date', (bk ? bk.name + ' · ' : '') + ago(n.updated_at))); b.onclick = () => goNote(n.id); return b;
   }
 
-  async function draw() {
+  let pendingDraw = false;
+  async function draw(force) {
     let d; try { d = await api('dashboard'); } catch (e) { toast(e.message); return; }
     if (!on) return;
+    if (!force && box.contains(document.activeElement)) { pendingDraw = true; return; }
+    pendingDraw = false;
+    const fa = document.activeElement; let fk = null; const allBtns = [...box.querySelectorAll('button')], gi = allBtns.indexOf(fa); if (box.contains(fa)) { const fb = fa.closest('.dbox'); fk = { cls: ['due', 'todos', 'favs', 'recent', 'books'].find(k => fb && fb.classList.contains(k)), i: fb ? [...fb.querySelectorAll('button')].indexOf(fa) : -1 }; if (!fk.cls) fk = null; } if (!fk && gi >= 0) fk = { gi };
     const c = d.counts, frag = document.createDocumentFragment();
     const head = mk('header', 'dash-head'); { const t = mk('div', 'dash-title'); t.append(mk('h1', '', 'Dashboard'), mk('p', 'dash-date', new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }))); head.append(t); }
     const acts = mk('div', 'dash-actions'); const nn = mk('button', 'primary', 'New note'); nn.type = 'button'; nn.dataset.icon = 'plus'; nn.onclick = () => { hide(); $('new-note').click(); }; const nl = mk('button', 'button', 'New list'); nl.type = 'button'; nl.dataset.icon = 'list-checks'; nl.onclick = () => window.createList(); acts.append(nl, nn); head.append(acts); frag.append(head);
@@ -38,50 +42,59 @@
     parts.forEach((x, i) => { if (i) sum.append(mk('span', 'dsum-sep', '·')); sum.append(x); });
     frag.append(sum);
     const grid = mk('div', 'dgrid');
-    // Notizbücher
-    const nb = box2('Notebooks', 'notebook', 'c12'); const tiles = mk('div', 'tiles');
-    for (const b of d.notebooks) { const t = mk('button', 'tile'); t.type = 'button'; t.dataset.color = OnotaColors.of(b); t.append(mk('i', 'dot'), mk('span', 'tile-name', b.name), mk('span', 'tile-n', b.note_count + (Number(b.note_count) === 1 ? ' note' : ' notes')), mk('span', 'tile-d', b.last_edit ? 'Edited ' + ago(b.last_edit) : 'Empty')); t.onclick = () => goBook(b.id); tiles.append(t); }
-    const add = mk('button', 'tile add'); add.type = 'button'; add.dataset.icon = 'plus'; add.append(mk('span', 'tile-name', 'New notebook')); add.onclick = () => { hide(); $('new-book').click(); }; tiles.append(add);
-    nb.append(tiles);
     // Fällig
-    const hasDue = d.due.length > 0, hasTodos = d.todos.length > 0, hasFav = d.favorites.length > 0;
-    const due = box2('Due soon', 'clock', 'c7');
+    const hasDue = d.due.length > 0; const due = box2('Due soon', 'clock', 'c4 due');
     for (const r of d.due) {
       const row = mk('div', 'drow drem'); row.dataset.color = colorOf(r.notebook_id); const late = new Date(r.due_at) < new Date(); if (late) row.classList.add('late');
       const cb = mk('button', 'rem-check'); cb.type = 'button'; cb.dataset.icon = 'circle'; cb.setAttribute('aria-label', 'Mark as done: ' + r.title);
-      cb.onclick = async () => { try { await api('reminder_done', { id: r.id, done: true }); refreshDue().catch(() => {}); draw(); } catch (e) { toast(e.message); } };
+      cb.onclick = async () => { try { await api('reminder_done', { id: r.id, done: true }); refreshDue().catch(() => {}); draw(true); } catch (e) { toast(e.message); } };
       const main = mk('button', 'drow-main'); main.type = 'button'; main.append(mk('span', 'drow-title', r.title || 'Untitled'), mk('span', 'drow-prev', OnotaColors.dueShort(r.due_at))); main.onclick = () => goNote(r.id);
       row.append(cb, main); due.append(row);
     }
     if (d.due.length) { const all = mk('button', 'link-action', 'Open calendar'); all.type = 'button'; all.onclick = () => goFilter('due'); due.append(all); }
     // Offene Aufgaben
-    const td = box2('Open to-dos', 'list-todo', 'c5');
+    const td = box2('Open to-dos', 'list-todo', 'c4 todos');
+    if (!d.todos.length) td.append(mk('p', 'dnone', 'No open to-dos. Create one with “/” → To-do list.'));
     for (const t of d.todos) {
       const b = mk('button', 'drow'); b.type = 'button'; b.dataset.color = colorOf(t.notebook_id); const total = t.open + t.done;
       const main = mk('span', 'drow-main'); main.append(mk('span', 'drow-title', t.title || 'Untitled'));
       const bar = mk('span', 'prog'); const fill = mk('i'); fill.style.width = Math.round(100 * t.done / total) + '%'; bar.append(fill); main.append(bar);
       b.append(mk('i', 'dot'), main, mk('span', 'drow-date', t.done + '/' + total)); b.onclick = () => goNote(t.id); td.append(b);
     }
-    // Rangfolge: Was Aufmerksamkeit braucht, steht oben; leere Bereiche schrumpfen zu einer Zeile.
-    const fv = box2('Favorites', 'star', 'c5'); d.favorites.forEach(n => fv.append(noteRow(n)));
-    const rc = box2('Pick up where you left off', 'history', 'c7'); if (!d.recent.length) rc.append(mk('p', 'dnone', 'No notes yet.')); d.recent.forEach(n => rc.append(noteRow(n)));
-    const lead = [hasDue && due, hasTodos && td].filter(Boolean);
-    if (lead.length === 2) { due.className = 'dbox c7'; td.className = 'dbox c5'; grid.append(due, td); }
-    else if (lead.length === 1) { const one = lead[0]; one.className = 'dbox ' + (hasFav ? 'c7' : 'c12'); grid.append(one); }
-    else { const calm = mk('section', 'dbox c12 calm'); const msg = mk('p', 'dnone', 'All caught up: nothing due and no open to-dos.'); msg.dataset.icon = 'check'; calm.append(msg); grid.append(calm); }
-    if (lead.length === 1) { if (hasFav) { fv.className = 'dbox c5'; grid.append(fv); } rc.className = 'dbox c12'; grid.append(rc); }
-    else if (lead.length === 2) { if (hasFav) { rc.className = 'dbox c7'; fv.className = 'dbox c5'; grid.append(rc, fv); } else { rc.className = 'dbox c12'; grid.append(rc); } }
-    else { if (hasFav) { rc.className = 'dbox c7'; fv.className = 'dbox c5'; grid.append(rc, fv); } else { rc.className = 'dbox c12'; grid.append(rc); } }
-    grid.append(nb);
+    // Favoriten
+    const fv = box2('Favorites', 'star', 'c4 favs'); if (!d.favorites.length) fv.append(mk('p', 'dnone', 'Star a note to keep it close.')); d.favorites.forEach(n => fv.append(noteRow(n)));
+    // Zuletzt bearbeitet
+    const rc = box2('Pick up where you left off', 'history', 'c8 recent'); if (!d.recent.length) rc.append(mk('p', 'dnone', 'No notes yet.')); d.recent.forEach(n => rc.append(noteRow(n)));
+    // Notizbücher (kompakte Liste)
+    const nb = box2('Notebooks', 'notebook', 'c4 books');
+    for (const b of d.notebooks) { const r = mk('button', 'drow nbrow'); r.type = 'button'; r.dataset.color = OnotaColors.of(b); const t = mk('span', 'drow-main'); t.append(mk('span', 'drow-title', b.name), mk('span', 'drow-prev', b.last_edit ? 'Edited ' + ago(b.last_edit) : 'Empty')); r.append(mk('i', 'dot'), t, mk('span', 'drow-date', b.note_count + (Number(b.note_count) === 1 ? ' note' : ' notes'))); r.onclick = () => goBook(b.id); nb.append(r); }
+    const add = mk('button', 'link-action', '+ New notebook'); add.type = 'button'; add.onclick = () => { hide(); $('new-book').click(); }; nb.append(add);
+    const lead = [hasDue && due, td, fv].filter(Boolean); lead.forEach(b => { b.classList.remove('c4'); b.classList.add(lead.length === 3 ? 'c4' : 'c6'); }); grid.append(...lead, rc, nb);
+    // Mehr-Links: erscheinen nur, wenn das Feld Zeilen ausblenden musste
+    const more = (b, fn) => { const m = mk('button', 'dmore'); m.type = 'button'; m.hidden = true; m.onclick = fn; b.append(m); };
+    if (hasDue) more(due, () => goFilter('due')); more(td, () => goFilter('all', { todo: 'open' })); more(fv, () => goFilter('favorite')); more(rc, () => goFilter('all'));
     frag.append(grid); box.replaceChildren(frag);
+    requestAnimationFrame(() => { fit(); if (fk && fk.gi !== undefined) { const bs = [...box.querySelectorAll('button')].filter(x => !x.hidden); (bs[Math.min(fk.gi, bs.length - 1)] || box).focus?.({ preventScroll: true }); } else if (fk) { const nb2 = box.querySelector('.dbox.' + fk.cls); const els = nb2 ? [...nb2.querySelectorAll('button')].filter(x => !x.hidden) : []; (els[Math.min(Math.max(fk.i, 0), els.length - 1)] || nb2 || box).focus?.({ preventScroll: true }); } });
   }
 
+  // Passt die Zeilen in jedem Feld an die verfügbare Höhe an (kein Scrollen am Desktop).
+  const fitMode = () => matchMedia('(min-width: 1100px) and (min-height: 600px)').matches;
+  function fit() {
+    if (!on) return; const tb = document.querySelector('.topbar'); if (tb) box.style.setProperty('--tb', Math.round(tb.getBoundingClientRect().height) + 'px');
+    box.querySelectorAll('.dbox').forEach(b => { b.querySelectorAll('[data-fit-hidden]').forEach(r => { r.hidden = false; r.removeAttribute('data-fit-hidden'); }); const m = b.querySelector('.dmore'); if (m) m.hidden = true; });
+    if (!fitMode()) return;
+    box.querySelectorAll('.dbox').forEach(b => { if (b.classList.contains('books')) return; const rowsOnly = [...b.querySelectorAll('.drow')]; const m = b.querySelector('.dmore'); let hidden = 0;
+      while (b.scrollHeight > b.clientHeight + 1 && rowsOnly.length > 1) { const r = rowsOnly.pop(); r.hidden = true; r.setAttribute('data-fit-hidden', ''); hidden++; if (m && m.hidden) { m.hidden = false; m.textContent = '+' + hidden + ' more'; } }
+      if (m && hidden) m.textContent = '+' + hidden + ' more'; });
+  }
+  let fitT = 0; addEventListener('resize', () => { clearTimeout(fitT); fitT = setTimeout(fit, 120); });
+  box.addEventListener('focusout', e => { if (pendingDraw && on && !box.contains(e.relatedTarget)) draw(); });
   function show() {
     if (on) return; on = true; ws.classList.add('dash'); box.hidden = false; btn.classList.add('active'); btn.setAttribute('aria-current', 'page');
     document.querySelectorAll('.sidebar .nav-item.active').forEach(e => { if (e !== btn) e.classList.remove('active'); });
     $('editor').hidden = true; $('editor-placeholder').hidden = false;
     const crumb = $('crumb-b'); if (crumb) crumb.textContent = 'Dashboard';
-    draw(); clearInterval(timer); timer = setInterval(() => { if (on && !document.hidden) draw(); }, 60000);
+    draw(); clearInterval(timer); timer = setInterval(() => { if (on && !document.hidden && !box.contains(document.activeElement)) draw(); }, 60000);
   }
   function hide() { if (!on) return; on = false; ws.classList.remove('dash'); box.hidden = true; btn.classList.remove('active'); btn.removeAttribute('aria-current'); clearInterval(timer); }
   window.showDashboard = show; window.hideDashboard = hide;

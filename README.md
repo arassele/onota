@@ -100,7 +100,16 @@ Further guides (German): `INSTALLATION_ALL_INKL.md`, `GOOGLE_LOGIN_EINRICHTEN.md
 
 ## Deployment with GitHub Actions
 
-`.github/workflows/deploy.yml` uploads `app/` and `public/` to your web space over FTPS on every push to `main`. Set these repository secrets: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_SERVER_DIR` (the folder that contains `app/`, `public/` and `config.php`, with a trailing `/`). `config.php`, `storage/` and everything else on the server stay untouched, because `config.php` is never part of the repository.
+`.github/workflows/deploy.yml` uploads `app/` and `public/` to your web space over FTPS on every push to `main`, after the tests passed. Set these repository secrets: `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD`, `FTP_SERVER_DIR` (the folder that contains `app/`, `public/` and `config.php`, with a trailing `/`). Optionally set `SITE_URL` to enable a smoke test after the upload. `config.php`, `storage/` and everything else on the server stay untouched, because `config.php` is never part of the repository.
+
+Files loaded with a version query (`assets/onota.css?v=2.0`) are cached by browsers for a year (`public/.htaccess`). When you change such a file, raise its version number where it is loaded (usually `public/shell.html`). The deploy workflow checks this with `.github/scripts/check-asset-versions.sh` and stops if a changed file kept its old number.
+
+### Tests, smoke test and rollback
+
+- Every pull request and every push outside `main` runs `.github/workflows/tests.yml`: PHP syntax, asset version check and all automatic tests against a throw-away instance (`entwickler/ci/run-tests.sh`, also runnable locally). A push to `main` deploys only if those tests pass. In an emergency, run the deploy workflow by hand with *skip tests*.
+- After the upload the workflow requests the start page and the API of your site and fails if they do not answer (needs the optional `SITE_URL` secret).
+- The upload removes files from the server that no longer exist in the repository, but only inside `app/`, `public/assets/` and `public/vendor/`.
+- Rollback: revert the faulty pull request on `main`. The deploy workflow then restores the previous state.
 
 ## Security notes
 
@@ -111,7 +120,11 @@ Further guides (German): `INSTALLATION_ALL_INKL.md`, `GOOGLE_LOGIN_EINRICHTEN.md
 
 ## Tests
 
-Tests live in `entwickler/` and must never run against a production database or a real mailbox. Start a throw-away copy with a synthetic `config.php`, then run the scripts in the order listed in `entwickler/TESTS.txt` (Node 20 or newer). Browser tests use Playwright. Newer feature tests sit in `entwickler/editor`, `entwickler/organisieren`, `entwickler/paket3`.
+Tests live in `entwickler/` and must never run against a production database or a real mailbox. Start a throw-away copy with a synthetic `config.php`, then run the scripts in the order listed in `entwickler/TESTS.txt` (Node 20 or newer). Browser tests use Playwright. Newer feature tests sit in `entwickler/editor`, `entwickler/organisieren`, `entwickler/paket3`. `entwickler/ci/run-tests.sh` runs all of them against a throw-away instance, the same way the test workflow does. What no emulator can check (touch gestures, screen readers, a real mailbox) is listed in `entwickler/GERAETETEST.md`.
+
+## Language
+
+The interface and the public documentation are English. Code comments, the test names and some older guides (`*_EINRICHTEN.md`, `INSTALLATION_ALL_INKL.md`) are German, because the project started as a private tool. New contributions should be written in English.
 
 ## Demo page
 
